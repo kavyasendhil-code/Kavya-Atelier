@@ -1,0 +1,407 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { initHeroBg } from './hero-bg.js';
+import logoSvgRaw from '../public/logo.svg?raw';
+import './style.css';
+
+gsap.registerPlugin(ScrollTrigger);
+
+// ---- Placeholder projects: replace names, colours, images, text ----
+const projects = [
+  { name: 'Fashion Wonder', year: '2025', category: 'Retail', type: 'Interior Design', img: '/img/fw-hero.svg', bg: '#3b1f2b', fg: '#f6e3d8', href: '/work/fashion-wonder.html' },
+  { name: 'Sage Studio',  year: '2025', category: 'Workspace',   type: 'Interior Design',  img: '/img/p2.svg', bg: '#eef3ef', fg: '#2f5a43' },
+];
+
+const arrow = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
+
+const track = document.querySelector('.work__track');
+const end = document.querySelector('.work__end');
+
+projects.forEach((p) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.style.setProperty('--bg', p.bg);
+  card.style.setProperty('--fg', p.fg);
+  card.innerHTML = `
+    <a class="card__link" href="${p.href || '#'}" aria-label="${p.name}">
+      <div class="card__img"><img src="${p.img}" alt="" draggable="false" /></div>
+      <div class="card__foot">
+        <div class="card__meta">
+          <span class="pill">${p.year}</span>
+          <span class="meta-c">${p.category}</span>
+          <span class="meta-r">${p.type}</span>
+        </div>
+        <h3 class="card__name" data-text="${p.name}"><span>${p.name}</span></h3>
+        <span class="arrow">${arrow}</span>
+      </div>
+    </a>`;
+  track.insertBefore(card, end);
+});
+
+// ---- Smooth scroll ----
+const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });   // softer, longer glide
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const skipIntro = new URLSearchParams(location.search).has('skip') || reduced;
+if (!skipIntro) { lenis.stop(); document.documentElement.classList.add('intro-lock'); }
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add((t) => lenis.raf(t * 1000));
+gsap.ticker.lagSmoothing(0);
+
+// ---- Pinned horizontal scroll (desktop only), 1:1 linear ----
+ScrollTrigger.matchMedia({
+  '(min-width: 1024px)': () => {
+    const dist = () => track.scrollWidth - window.innerWidth;
+    gsap.to(track, {
+      x: () => -dist(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '.work',
+        pin: true,
+        start: 'top top',
+        end: () => '+=' + dist(),
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    });
+  },
+});
+
+// links with no page yet shouldn't jump to the top
+document.querySelectorAll('.card__link[href="#"], .more[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+// ---- Theme toggle ----
+document.getElementById('theme').addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+});
+
+// ---- Hero ----
+const nav = document.querySelector('.nav');
+nav.classList.add('on-hero');
+ScrollTrigger.create({
+  trigger: '#services', start: 'top top+=53',
+  onEnter: () => nav.classList.remove('on-hero'),
+  onLeaveBack: () => nav.classList.add('on-hero'),
+});
+
+// hero entrance (plays as the intro opens, or straight away when skipped)
+let heroIn = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
+if (!reduced) {
+  heroIn
+    .from('.hero__bg', { scale: 1.25, duration: 2.4, ease: 'power3.out' }, 0)
+    .from('.hero__word .inner', { yPercent: 110, duration: 1.4 }, 0.35)
+    .from('.hero__bar, .hero__side > *, .hero__scroll', { opacity: 0, y: 16, duration: 1, stagger: 0.1 }, 1);
+
+  // flowing, cursor-reactive backdrop (WebGL); the plain <img> remains as fallback
+  initHeroBg(document.querySelector('.hero__bg'), document.querySelector('.hero__bg img'), document.querySelector('.hero'));
+}
+
+// ---- Letter portal: scrolling zooms the whole wordmark into the loop of the "A" in "Atelier" ----
+// The wordmark is drawn as live SVG vector paths (traced from the logo), so every edge stays razor-sharp at any zoom.
+if (!reduced) {
+  const heroEl = document.querySelector('.hero');
+  const bgEl = document.querySelector('.hero__bg');
+  const line = document.querySelector('.hero__word .line');
+  heroEl.classList.add('portal-on');
+  const pathD = /d="([^"]+)"/.exec(logoSvgRaw)[1];
+  heroEl.insertAdjacentHTML('beforeend',
+    `<svg class="hero__ink" aria-hidden="true"><g><path fill="#0a0a0a" fill-rule="evenodd" d="${pathD}"/></g></svg>`);
+  const ink = heroEl.querySelector('.hero__ink g');
+  // the traced vector replaces the PNG from the start so the logo can draw itself: outline traces, then the ink fills in
+  const inkPath = ink.querySelector('path');
+  inkPath.setAttribute('pathLength', '1');
+  gsap.set(inkPath, { attr: { 'stroke-dasharray': 1, 'stroke-dashoffset': 1, stroke: '#0a0a0a', 'stroke-width': 2.2, 'fill-opacity': 0 } });
+  heroEl.classList.add('portal-ready');
+  heroIn
+    .to(inkPath, { attr: { 'stroke-dashoffset': 0 }, duration: 2.6, ease: 'power2.inOut' }, 0.3)
+    .to(inkPath, { attr: { 'fill-opacity': 1 }, duration: 1.3, ease: 'power1.inOut' }, 2.0)
+    .to(inkPath, { attr: { 'stroke-width': 0 }, duration: 0.6, ease: 'none' }, 3.1);
+
+  // the A's opening, measured on the logo (1470 x 696): inscribed circle centre and radius
+  const HOLE = { x: 484, y: 606, r: 37.6, w: 1470, h: 696 };
+  const geo = () => {
+    const W = heroEl.clientWidth, H = heroEl.clientHeight;
+    const lw = line.offsetWidth, k = lw / HOLE.w, lh = HOLE.h * k;
+    const lx = (W - lw) / 2, ly = (H - lh) / 2;
+    const ox = lx + HOLE.x * k, oy = ly + HOLE.y * k;
+    const S = (Math.hypot(W, H) / 2 / (HOLE.r * k)) * 1.1;
+    return { W, H, k, lx, ly, ox, oy, S };
+  };
+  const prog = { p: 0 };
+  const apply = () => {
+    const g = geo(), p = prog.p;
+    const e = Math.min(1, p / 0.8), mv = e * e * (3 - 2 * e);      // bring the opening to the screen centre
+    const s = Math.exp(p * Math.log(g.S));                          // exponential: a steady-feeling dive
+    const tx = (g.W / 2 - g.ox) * mv, ty = (g.H / 2 - g.oy) * mv;
+    ink.setAttribute('transform',
+      `translate(${tx} ${ty}) translate(${g.ox} ${g.oy}) scale(${s}) translate(${-g.ox} ${-g.oy}) translate(${g.lx} ${g.ly}) scale(${g.k})`);
+    ink.parentNode.style.visibility = p > 0.995 ? 'hidden' : 'visible';
+    bgEl.style.opacity = String(1 - Math.min(1, p / 0.45));         // the backdrop lines melt into the portal's flat teal
+  };
+  apply();
+  gsap.timeline({
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: () => '+=' + innerHeight * 3.3, pin: true, scrub: 0.5, invalidateOnRefresh: true, refreshPriority: 1 },
+  })
+    // the zoom finishes in the first 2.3 screens; the last screen of pin is empty so Services only rises once the A's lines are gone
+    .to(prog, { p: 1, ease: 'none', duration: 2.3, onUpdate: apply }, 0)
+    .to('.hero__side, .hero__scroll', { opacity: 0, duration: 0.3, ease: 'none' }, 0)
+    .to({}, { duration: 1 }, 2.3);
+  addEventListener('resize', apply);
+}
+
+// ---- "Ka" split intro ----
+const introEl = document.querySelector('.intro');
+if (skipIntro) {
+  introEl.remove();
+  heroIn.play();
+} else {
+  const L = '.intro__half--l', R = '.intro__half--r';
+  const done = () => {
+    introEl.remove();
+    document.documentElement.classList.remove('intro-lock');
+    lenis.start();
+    ScrollTrigger.refresh();
+  };
+  const introTl = gsap.timeline({ onComplete: done })
+    // 1. Ka rises into the centre
+    .from('.ka', { yPercent: 60, opacity: 0, duration: 1.1, ease: 'power3.out' }, 0.2)
+    // 2. hold, then 3. the screen splits; the K and the a drift apart with their halves
+    .to(L, { xPercent: -100, duration: 1.5, ease: 'power4.inOut' }, 1.9)
+    .to(R, { xPercent: 100, duration: 1.5, ease: 'power4.inOut' }, 1.9)
+    .to(`${L} .ka`, { x: -70, duration: 1.5, ease: 'power4.inOut' }, 1.9)
+    .to(`${R} .ka`, { x: 70, duration: 1.5, ease: 'power4.inOut' }, 1.9)
+    // 4. through the gap: backdrop zooms in, full logo rises (hero entrance)
+    .add(() => heroIn.play(), 2.0)
+    // 5. nav fades in
+    .fromTo('.nav', { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power2.out', clearProps: 'opacity' }, 3.0);
+
+  // dev helper: /?t=2.9 freezes the intro at that second so frames can be inspected
+  const freeze = new URLSearchParams(location.search).get('t');
+  if (freeze !== null) introTl.pause(parseFloat(freeze));
+}
+
+// ---- Navbar (dummy links) + mobile menu ----
+const burger = document.querySelector('.nav__menu');
+const menu = document.querySelector('.menu');
+function setMenu(open) {
+  menu.classList.toggle('open', open);
+  menu.setAttribute('aria-hidden', String(!open));
+  burger.setAttribute('aria-expanded', String(open));
+  burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  document.documentElement.classList.toggle('menu-open', open);
+  open ? lenis.stop() : lenis.start();
+}
+burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"]').forEach((a) => {
+  a.addEventListener('click', (e) => {
+    const id = a.getAttribute('href');
+    if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id); }
+    else if (id === '#') e.preventDefault();
+  });
+});
+
+// ---- Proximity dock: the nearer the cursor, the more a nav link grows, drops and springs ----
+if (!reduced && matchMedia('(hover: hover) and (min-width: 1024px)').matches) {
+  const REACH = 122, SPRING = 0.19, DAMP = 0.7, GROW_W = 17, GROW_H = 16, DROP = 3.5;
+  const items = [...document.querySelectorAll('.nav__links a')].map((el) => ({ el, p: 0, v: 0 }));
+  let mx = -9999, my = -9999, raf = 0;
+  const tick = () => {
+    raf = 0;
+    let busy = false;
+    for (const it of items) {
+      const r = it.el.getBoundingClientRect();
+      const d = Math.hypot(mx - (r.left + r.width / 2), my - (r.top + r.height / 2));
+      const target = Math.pow(Math.max(0, 1 - d / REACH), 1.6);
+      it.v = (it.v + (target - it.p) * SPRING) * DAMP;
+      it.p += it.v;
+      if (Math.abs(it.v) > 0.0008 || Math.abs(target - it.p) > 0.0008) busy = true;
+      const s = it.el.style;
+      s.setProperty('--w', (it.p * GROW_W).toFixed(2) + 'px');
+      s.setProperty('--h', (it.p * GROW_H).toFixed(2) + 'px');
+      s.setProperty('--y', (it.p * DROP).toFixed(2) + 'px');
+      s.setProperty('--p', Math.max(0, Math.min(1, it.p)).toFixed(3));
+    }
+    if (busy) raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { mx = my = -9999; kick(); });
+}
+
+// ---- Process: Z-axis zig-zag depth carousel (see depth-gallery-prompt.md). A looping row of photos runs along
+// the depth axis, even items on the left and odd on the right. Page scroll (pinned section) moves the row toward the
+// camera, the camera sways to the active side, items fade in from fog, blur at the extremes, and it snaps to the nearest. ----
+{
+  const sec = document.querySelector('#process');
+  const stage = sec.querySelector('.process__stage');
+  const capBox = sec.querySelector('.process__caption');
+  const floorEl = sec.querySelector('.process__floor');
+  const dust = sec.querySelector('.process__dust');
+  const countEl = sec.querySelector('.process__count');
+  const headEl = sec.querySelector('.process__head');   // the big title vanishes as soon as the carousel starts moving
+  // each process stage has two slides: a picture of it, then a card that explains it.
+  // To use a real picture set `img: '/img/process/consultation.jpg'` on that stage.
+  const stages = [
+    { t: 'Consultation', d: 'We listen first: your space, your routine, your budget and the feeling you want to walk into.', img: '' },
+    { t: 'Concept', d: 'Sketches, moodboards and material stories turn the brief into a clear design direction.', img: '' },
+    { t: 'Design', d: 'Plans, sections and 3D views are refined together until every detail is settled.', img: '' },
+    { t: 'Detailing', d: 'Drawings, finishes and schedules are resolved so the build runs without surprises.', img: '' },
+    { t: 'Delivery', d: 'We stay on site through execution, styling and handover until it feels exactly right.', img: '' },
+  ];
+  const items = stages.flatMap((s, i) => [
+    { kind: 'image', step: i, t: s.t, l: 'The stage', img: s.img },
+    { kind: 'info', step: i, t: s.t, l: 'What it is', d: s.d },
+  ]);
+  const N = items.length;
+
+  // constants (world units), tune here
+  const SPACING = 15, CAM_Z = 18, CAM_H = 7.2, SIZE = 11.5, DEPTH = SPACING * N;
+  const FOG_FAR = [60, 50], FOG_NEAR = [5, 7];
+  const EASE = 0.14;
+  const mobile = () => innerWidth < 768;
+  const X_OFFSET = () => (mobile() ? 1.8 : 3);
+
+  const slide = (it) => it.kind === 'info'
+    ? `<div class="dg__info"><span>${String(it.step + 1).padStart(2, '0')}</span><h4>${it.t}</h4><p>${it.d}</p></div>`
+    : it.img ? `<img src="${it.img}" alt="" draggable="false" />`
+    : `<div class="dg__ph"><i></i><span>Image</span><em>${it.t}</em></div>`;
+  stage.innerHTML = items.map((it) => `<button class="dg dg--${it.kind}" type="button" tabindex="-1" aria-label="${it.t}: ${it.l}">${slide(it)}</button>`).join('');
+  capBox.innerHTML = items.map((it) => `<div class="pcap"><h3>${it.t}</h3><p>${it.l}</p></div>`).join('');
+  dust.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;top:${(i * 53 + 7) % 70}%;--s:${2 + (i % 3)}px;--t:${9 + (i % 5) * 2}s;--dl:${-(i * 1.3).toFixed(1)}s"></i>`).join('');
+  const els = [...stage.querySelectorAll('.dg')], caps = [...capBox.querySelectorAll('.pcap')];
+
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  let U = 30, Wp = 0, Hp = 0, horizonY = 0, cx = 0;
+  const layout = () => {
+    const vw = innerWidth, vh = sec.clientHeight || innerHeight;
+    U = Math.min(vh * 0.045, vw * 0.034);
+    Hp = SIZE * U; Wp = Hp * 0.75; cx = vw / 2; horizonY = vh * 0.4;
+    els.forEach((e) => { e.style.width = Wp + 'px'; e.style.height = Hp + 'px'; });
+    const floorY = horizonY + CAM_H * U;
+    floorEl.style.top = floorY + 'px';
+    capBox.style.top = floorY + 22 + 'px';
+  };
+
+  let current = 0, target = 0, activeIdx = -1;
+  const render = () => {
+    const xo = X_OFFSET(), osc = xo * (mobile() ? 0.5 : 0.35);
+    const sway = !reduced;
+    // at rest only the first picture is there, dead centre under the title; scrolling lets the rest zig-zag in and the title go
+    const k = smooth(0, 0.35, current);
+    headEl.style.opacity = String((1 - k).toFixed(3));
+    const sv = -Math.cos(current * Math.PI);
+    const tilt = sway ? osc * Math.sign(sv) * Math.pow(Math.abs(sv), 0.85) : 0;
+    for (let i = 0; i < N; i++) {
+      let z = SPACING * (current - i);
+      const lo = CAM_Z - DEPTH;
+      z = ((z - lo) % DEPTH + DEPTH) % DEPTH + lo;          // wrap into [CAM_Z - DEPTH, CAM_Z)
+      const el = els[i];
+      if (z <= -60 || z >= 14) { el.style.visibility = 'hidden'; continue; }
+      const d = CAM_Z - z, sc = CAM_Z / d;
+      const x = ((i % 2 === 0 ? -xo : xo) - tilt) * k;
+      const px = cx + x * U * sc, py = horizonY + CAM_H * U * sc;
+      // on the final slide nothing is left standing behind it: earlier slides fade out as it arrives
+      const op = smooth(FOG_FAR[0], FOG_FAR[1], d) * smooth(FOG_NEAR[0], FOG_NEAR[1], d) * (i < N - 1 ? 1 - smooth(N - 2, N - 1, current) : 1) * (i === 0 ? 1 : k);
+      const br = 0.35 + 0.65 * smooth(60, 22, d);
+      const blur = reduced ? 0 : d > 34 ? (d - 34) * 0.14 : d < 12 ? (12 - d) * 0.9 : 0;
+      el.style.visibility = op < 0.01 ? 'hidden' : 'visible';
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = `translate3d(${(px - Wp / 2).toFixed(1)}px, ${(py - Hp).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+      const bl = Math.min(blur, 5);                     // capped: big blurred layers are the costliest thing here
+      el.style.filter = br > 0.99 && bl <= 0.3 ? 'none' : `brightness(${br.toFixed(2)})${bl > 0.3 ? ` blur(${bl.toFixed(1)}px)` : ''}`;
+      el.style.zIndex = String(Math.round(1000 - d * 10));
+    }
+    const idx = ((Math.round(current) % N) + N) % N;
+    if (idx !== activeIdx) {
+      activeIdx = idx;
+      caps.forEach((c, k) => c.classList.toggle('is-on', k === idx));
+      els.forEach((e, k) => {
+        k === idx ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current');
+        const dd = Math.min(Math.abs(k - idx), N - Math.abs(k - idx));
+        e.classList.toggle('dg--refl', dd === 0);
+      });
+      countEl.innerHTML = `<b>${String(items[idx].step + 1).padStart(2, '0')}</b> / ${String(stages.length).padStart(2, '0')}`;
+    }
+  };
+
+  // The loop only runs while the slides are still easing toward the scroll position, then it sleeps.
+  // Any scroll update wakes it (no on-screen gating, so it can never get stuck asleep).
+  let last = 0, awake = false;
+  const tick = () => {
+    const t = performance.now();                       // the gsap ticker passes seconds, so time it here in ms
+    const dt60 = Math.min(Math.max((t - last) / 16.667, 0), 4) || 1; last = t;
+    current += (target - current) * (1 - Math.pow(1 - EASE, dt60));
+    if (Math.abs(target - current) < 0.0005) { current = target; render(); awake = false; gsap.ticker.remove(tick); return; }
+    render();
+  };
+  const wake = () => { if (!awake) { awake = true; last = performance.now(); gsap.ticker.add(tick); } };
+
+  layout(); render();
+  addEventListener('resize', () => { layout(); render(); });
+
+  // page scroll is the input: progress across the pinned section maps onto slide units
+  const st = ScrollTrigger.create({
+    trigger: sec, start: 'top top', end: () => '+=' + innerHeight * (N - 1) * 0.55, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
+    onUpdate: (s) => { target = s.progress * (N - 1); wake(); },
+    onRefresh: (s) => { layout(); target = s.progress * (N - 1); wake(); },
+  });
+
+  // after the wheel has been idle for a moment, ease to the nearest slide (never fights an active scroll)
+  let settleT = 0;
+  lenis.on('scroll', () => {
+    if (reduced || !st.isActive) return;
+    clearTimeout(settleT);
+    settleT = setTimeout(() => {
+      if (!st.isActive) return;
+      const idx = Math.round(st.progress * (N - 1)), y = st.start + (idx / (N - 1)) * (st.end - st.start);
+      if (Math.abs(y - lenis.scroll) > 2) lenis.scrollTo(y, { duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 3) });
+    }, 220);
+  });
+  const goTo = (idx) => {
+    idx = Math.max(0, Math.min(N - 1, idx));
+    lenis.scrollTo(st.start + (idx / (N - 1)) * (st.end - st.start), { duration: 0.8 + 0.05 * Math.abs(idx - Math.round(target)) });
+  };
+  els.forEach((e, k) => e.addEventListener('click', () => { if (k !== activeIdx) goTo(k); }));
+  addEventListener('keydown', (e) => {
+    if (!st.isActive) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(Math.round(target) + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(Math.round(target) - 1); }
+  });
+}
+
+// ---- Services: rows reveal as they enter ----
+if (!reduced) {
+  gsap.utils.toArray('.services__intro, .spill').forEach((el) => {
+    gsap.from(el, { y: 40, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
+  });
+  // OH-style stack: as the next card slides over, the one beneath tilts back, shrinks and greys
+  const cards = gsap.utils.toArray('.sitem .scard');
+  cards.forEach((card, i) => {
+    const next = cards[i + 1]; if (!next) return;
+    gsap.fromTo(card, { scale: 1, rotationX: 0, filter: 'brightness(1)' }, { scale: 0.93, rotationX: 5, transformPerspective: 1400, filter: 'brightness(0.6)', ease: 'none',
+      scrollTrigger: { trigger: next.parentElement, start: 'top bottom', end: 'top top', scrub: true } });
+  });
+  gsap.from('.services__title span', { yPercent: 105, duration: 1.2, stagger: 0.1, ease: 'power4.out', scrollTrigger: { trigger: '.services__top', start: 'top 105%' } });
+}
+
+// ---- Navbar hides on scroll down, returns on scroll up ----
+lenis.on('scroll', ({ scroll, direction }) => {
+  if (document.documentElement.classList.contains('menu-open')) return;
+  if (scroll < 80) nav.classList.remove('nav--hidden');
+  else if (direction > 0) nav.classList.add('nav--hidden');
+  else if (direction < 0) nav.classList.remove('nav--hidden');
+});
+
+// ---- Navbar: highlight the link for the section in view (Home / Projects) ----
+const linkFor = (hash) => document.querySelector(`.nav__links a[href="${hash}"]`);
+const setActive = (hash) => document.querySelectorAll('.nav__links a').forEach((a) => {
+  a.toggleAttribute('aria-current', a.getAttribute('href') === hash);
+});
+ScrollTrigger.create({ start: 0, end: () => innerHeight * 3.3 + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
+ScrollTrigger.create({ trigger: '.work', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#work') });
+ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#services') });
+['process', 'reviews', 'enquiry'].forEach((id) =>
+  ScrollTrigger.create({ trigger: '#' + id, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#' + id) }));

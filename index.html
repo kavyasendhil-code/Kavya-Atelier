@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kavya Atelier — Work</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,0..100,0..1;1,9..144,300..700,0..100,0..1&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="intro" aria-hidden="true">
+    <div class="intro__half intro__half--l"><img class="ka" src="/ka-k.png" alt="" /></div>
+    <div class="intro__half intro__half--r"><img class="ka" src="/ka-a.png" alt="" /></div>
+  </div>
+
+  <nav class="nav">
+    <a class="nav__logo" href="#hero" aria-label="Kavya Atelier"><img src="/ka-mark.png" alt="KA" /></a>
+    <ul class="nav__links">
+      <li><a href="#hero" aria-current="page">Home</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#work">Projects</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#reviews">Reviews</a></li>
+      <li><a href="#enquiry">Enquiry</a></li>
+    </ul>
+    <a class="nav__cta" href="#enquiry">Enquire</a>
+    <button class="nav__menu" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  </nav>
+
+  <div class="menu" aria-hidden="true">
+    <ul>
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#work">Projects</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#reviews">Reviews</a></li>
+      <li><a href="#enquiry">Enquiry</a></li>
+    </ul>
+    <p class="menu__foot">Architecture &amp; Interior Design Studio</p>
+  </div>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero__portal" aria-hidden="true"></div>
+      <div class="hero__zoom">
+      <div class="hero__bg"><img src="/backdrop-t1.jpg" alt="" /></div>
+      <div class="hero__shade"></div>
+
+
+      <h1 class="hero__word"><span class="line"><span class="inner"><img src="/logo.svg" alt="Kavya Atelier" /></span></span></h1>
+
+      <div class="hero__side">
+        <p class="hero__title">Architecture<br />&amp; Interior Design Studio</p>
+        <p class="hero__text">Creating spaces worth experiencing</p>
+      </div>
+
+      <div class="hero__scroll"><span>Scroll</span><i></i></div>
+      </div>
+    </section>
+
+    <section class="services" id="services" aria-label="Services">
+      <div class="services__wrap">
+      <div class="services__top">
+        <h2 class="services__title"><span>Services</span></h2>
+      </div>
+      <div class="services__intro">
+        <span class="services__tag">(What we do)</span>
+        <p>We design homes and spaces from the first sketch to the finished room. One studio, one team, looking after every stage so the build matches the drawings.</p>
+      </div>
+    </div>
+      <div class="sstack">
+        <div class="sitem"><article class="scard">
+          <span class="scard__n">(01)</span>
+          <div class="scard__body">
+            <h3 class="scard__t">Architecture</h3>
+            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
+            <p class="scard__d">Homes, shops and studios, designed from the first sketch to approved drawings. We begin with a site visit and a conversation about how you live and work, then shape a concept that fits the plot, the light and your budget.</p>
+          </div>
+        </article></div>
+        <div class="sitem"><article class="scard">
+          <span class="scard__n">(02)</span>
+          <div class="scard__body">
+            <h3 class="scard__t">Interior Design</h3>
+            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
+            <p class="scard__d">Layouts, joinery, lighting and materials, resolved down to the last detail. We build the interior alongside the architecture so every room, finish and fixture feels like one idea.</p>
+          </div>
+        </article></div>
+        <div class="sitem"><article class="scard">
+          <span class="scard__n">(03)</span>
+          <div class="scard__body">
+            <h3 class="scard__t">Renovation</h3>
+            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
+            <p class="scard__d">Reworking existing spaces: strip back, reshape and rebuild with care for what stays. We open up plans, fix what does not work and bring older homes and shops up to how you live today.</p>
+          </div>
+        </article></div>
+        <div class="sitem"><article class="scard">
+          <span class="scard__n">(04)</span>
+          <div class="scard__body">
+            <h3 class="scard__t">Project Management</h3>
+            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
+            <p class="scard__d">Site supervision, vendors and timelines, so what is built matches what was drawn. We stay with the project through execution, styling and handover until it feels exactly right.</p>
+          </div>
+        </article></div>
+      </div>
+      <div class="services__foot"><a class="spill" href="#enquiry">Start your enquiry <i></i></a></div>
+    </section>
+
+    <!-- Desktop: pinned horizontal track. Mobile: stacked list (same markup, CSS switches). -->
+    <section class="work" id="work">
+      <div class="work__track">
+        <div class="work__gutter" aria-hidden="true"></div>
+
+        <!-- cards injected by src/main.js -->
+      </div>
+    </section>
+
+    <!-- placeholders, in page order: Process, Reviews, Enquiry -->
+    <section class="process" id="process" aria-label="Our process">
+      <div class="process__glow" aria-hidden="true"></div>
+      <div class="process__floor" aria-hidden="true"></div>
+      <div class="process__dust" aria-hidden="true"></div>
+      <div class="process__head"><span class="process__tag">(How we work)</span><h2 class="process__title">Process</h2><span class="process__count" hidden><b>01</b> / 05</span></div>
+      <div class="process__stage"><!-- photos injected by src/main.js --></div>
+      <div class="process__caption"></div>
+      <div class="process__nav"><a class="process__cta" href="#enquiry">Start your enquiry</a></div>
+    </section>
+    <section class="after" id="reviews"><p>Reviews</p></section>
+    <section class="after" id="enquiry"><p>Enquiry</p></section>
+  </main>
+
+  <div class="fab">
+    <button aria-label="Toggle grid" class="fab__btn" id="grid">⋯</button>
+    <button aria-label="Toggle theme" class="fab__btn" id="theme">☀</button>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
