@@ -130,6 +130,7 @@ if (!reduced) {
     const S = (Math.hypot(W, H) / 2 / (HOLE.r * k)) * 1.1;
     return { W, H, k, lx, ly, ox, oy, S };
   };
+  const HERO_TAIL = innerWidth < 768 ? 0.2 : 1;   // phones: barely any empty scroll after the zoom, so no big white gap above Services
   const prog = { p: 0 };
   const apply = () => {
     const g = geo(), p = prog.p;
@@ -143,12 +144,12 @@ if (!reduced) {
   };
   apply();
   gsap.timeline({
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: () => '+=' + innerHeight * 3.3, pin: true, scrub: 0.5, invalidateOnRefresh: true, refreshPriority: 1 },
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: () => '+=' + innerHeight * (2.3 + HERO_TAIL), pin: true, scrub: 0.5, invalidateOnRefresh: true, refreshPriority: 1 },
   })
     // the zoom finishes in the first 2.3 screens; the last screen of pin is empty so Services only rises once the A's lines are gone
     .to(prog, { p: 1, ease: 'none', duration: 2.3, onUpdate: apply }, 0)
     .to('.hero__side, .hero__scroll', { opacity: 0, duration: 0.3, ease: 'none' }, 0)
-    .to({}, { duration: 1 }, 2.3);
+    .to({}, { duration: HERO_TAIL }, 2.3);
   addEventListener('resize', apply);
 }
 
@@ -258,7 +259,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
   let U = 30, Wp = 0, Hp = 0, horizonY = 0, cx = 0;
   const layout = () => {
     const vw = innerWidth, vh = sec.clientHeight || innerHeight;
-    U = Math.min(vh * 0.045, vw * 0.034);
+    U = mobile() ? Math.min(vh * 0.05, vw * 0.072) : Math.min(vh * 0.045, vw * 0.034);   // phones are width-limited: make the pictures big enough to read
     Hp = SIZE * U; Wp = Hp * 0.75; cx = vw / 2; horizonY = vh * 0.4;
     els.forEach((e) => { e.style.width = Wp + 'px'; e.style.height = Hp + 'px'; });
     const floorY = horizonY + CAM_H * U;
@@ -414,7 +415,7 @@ lenis.on('scroll', ({ scroll, direction }) => {
 // ---- Navbar: highlight the link for the section in view (Home / Projects) ----
 const crestHashes = ['#hero', '#services', '#work', '#process', '#reviews', '#enquiry'];
 const setActive = (hash) => crest.sync(crestHashes.indexOf(hash));
-ScrollTrigger.create({ start: 0, end: () => innerHeight * 3.3 + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
+ScrollTrigger.create({ start: 0, end: () => innerHeight * (innerWidth < 768 ? 2.5 : 3.3) + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
 ScrollTrigger.create({ trigger: '.work', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#work') });
 ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#services') });
 ['process', 'reviews', 'enquiry'].forEach((id) =>

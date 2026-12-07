@@ -55,7 +55,8 @@ function markup() {
     <h2 class="hero-word" aria-hidden="true">Reviews</h2>
     <div class="gallery" role="group" aria-label="Customer reviews">${books}</div>
 
-    <div class="detail-panel" id="rvPanel" aria-live="polite" aria-hidden="true" inert>
+    <div class="detail-panel" id="rvPanel" aria-live="polite" aria-hidden="true" inert data-lenis-prevent>
+      <div class="detail-photo" id="rvPhoto" aria-hidden="true"></div>
       <p class="detail-label" id="rvProject"></p>
       <h3 class="detail-title">Words from client</h3>
       <blockquote class="detail-quote" id="rvQuote"></blockquote>
@@ -82,6 +83,7 @@ export function initReviews({ lenis } = {}) {
   const $ = (s) => root.querySelector(s);
   const cards = [...root.querySelectorAll('.book-card')];
   const panel = $('#rvPanel'), closeBtn = $('#rvClose'), toast = $('#rvToast');
+  const photoBox = $('#rvPhoto');
   const project = $('#rvProject'), quote = $('#rvQuote'), nameEl = $('#rvName'), role = $('#rvRole');
   const videos = [...root.querySelectorAll('.cover-motion')];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -154,6 +156,8 @@ export function initReviews({ lenis } = {}) {
     selected = card;
     card.style.setProperty('--detail-yaw', '-5deg');
     card.style.setProperty('--detail-pitch', '0deg');
+    photoBox.innerHTML = v.photo ? `<img src="${v.photo}" alt="${v.client}">` : `<b>${v.initials}</b>`;   // phones: photo on top, review below
+    if (innerWidth <= 900) lenis?.stop();
     project.textContent = v.project;
     quote.textContent = v.quote;
     // longer reviews step the type down so they always fit the page
@@ -173,6 +177,7 @@ export function initReviews({ lenis } = {}) {
   function closeBook() {
     if (root.dataset.mode !== 'detail') return;
     root.dataset.mode = 'gallery';
+    lenis?.start();
     syncVideos();
     panel.setAttribute('aria-hidden', 'true');
     panel.inert = true;
@@ -204,7 +209,7 @@ export function initReviews({ lenis } = {}) {
         stagger: { each: 0.4, from: 'center' },
         onComplete: () => cards.forEach((c) => c.classList.remove('rv-rising')),
       });
-    }, { threshold: 0.3 });
+    }, { threshold: innerWidth <= 900 ? 0.06 : 0.3 });
     introIO.observe(root);
   }
 

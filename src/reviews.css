@@ -1552,3 +1552,72 @@
 .reviews[data-mode="detail"] .book-card.selected .page-block { box-shadow: 14px 12px 28px -10px rgba(0, 0, 0, .22); }
 .reviews[data-mode="detail"] .book-card.selected .page-block::after { display: none; }
 .reviews[data-mode="detail"] .book-card.selected .cover-face { visibility: hidden; }
+
+
+/* =====================================================================
+   PHONES: no book-opening. Books stack as a clear column of covers; tapping one opens a card with the
+   customer photo on top and the review underneath.
+   ===================================================================== */
+.reviews .detail-photo { display: none; }
+@media (max-width: 900px) {
+  /* gallery keeps its original three-book layout; the selected book just stays put under the review card */
+  .reviews[data-mode="detail"] { min-height: 100svh; overflow: hidden; }
+  .reviews[data-mode="detail"] .book-card.selected { left: var(--x) !important; top: var(--y) !important; width: var(--w); }
+  .reviews[data-mode="detail"] .book-card.selected .front-cover, .reviews[data-mode="detail"] .book-card.selected .book { transform: none; }
+  .reviews[data-mode="detail"] .book-card.selected .cover-face { visibility: visible; }
+
+  /* the review card */
+  .reviews[data-mode="detail"]::before { content: ""; position: fixed; inset: 0; z-index: 90; background: rgba(8, 8, 8, .55); }
+  .reviews .detail-panel {
+    position: fixed; z-index: 100; left: 50%; right: auto; top: 50%; bottom: auto; width: min(88vw, 400px); height: auto; max-height: 82svh;
+    overflow-y: auto; padding: 0 0 26px; background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .4);
+    display: block; opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -46%) scale(.97);
+    transition: opacity .35s ease, transform .5s cubic-bezier(.22, .84, .3, 1), visibility 0s linear .5s;
+  }
+  .reviews[data-mode="detail"] .detail-panel { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, -50%); transition-delay: 0s; }
+  .reviews .detail-photo { display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 4; overflow: hidden; background: #ececec; border-radius: 18px 18px 0 0; margin: 0 0 22px; }
+  .reviews .detail-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reviews .detail-photo b { font-family: var(--serif); font-weight: 400; font-size: 64px; color: #444; letter-spacing: -.02em; }
+  .reviews .detail-panel > :not(.detail-photo) { margin-left: 22px; margin-right: 22px; }
+  .reviews .detail-label { font-size: 11px; margin-bottom: 8px; }
+  .reviews .detail-title { font-size: 28px; margin-bottom: 14px; }
+  .reviews .detail-quote { font-size: calc(19px * var(--qs, 1)); max-width: none; line-height: 1.35; }
+  .reviews .detail-name { font-size: 22px; margin-top: 18px; }
+  .reviews .detail-role { font-size: 11px; }
+  .reviews .detail-actions { margin-top: 20px; gap: 8px; flex-wrap: wrap; }
+  .reviews .detail-actions .pill { min-height: 0; padding: 11px 16px; font-size: 13px; }
+  .reviews .close-button { position: fixed; z-index: 120; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); right: auto; left: 50%; translate: -50% 0; width: 46px; height: 46px; }
+}
+@media (max-width: 900px) {
+  .reviews .detail-panel { max-height: calc(100svh - 150px); padding-bottom: 20px; }
+  .reviews .detail-photo { aspect-ratio: 3 / 2; margin-bottom: 16px; }
+  .reviews .detail-photo b { font-size: 52px; }
+  .reviews .detail-title { font-size: 26px; margin-bottom: 10px; }
+  .reviews .detail-name { margin-top: 14px; }
+  .reviews .detail-actions { margin-top: 16px; }
+}
+
+/* phones: the review opens as a full page (photo on top, review below) */
+@media (max-width: 900px) {
+  .reviews .detail-panel {
+    left: 0; top: 0; width: 100%; height: 100svh; max-height: none; border-radius: 0; box-shadow: none;
+    padding: 0 0 96px; transform: translateY(28px);
+  }
+  .reviews[data-mode="detail"] .detail-panel { transform: none; }
+  .reviews .detail-photo { aspect-ratio: auto; height: 44svh; border-radius: 0; margin: 0 0 26px; }
+  .reviews .detail-photo b { font-size: 84px; }
+  .reviews .detail-panel > :not(.detail-photo) { margin-left: 24px; margin-right: 24px; }
+  .reviews .detail-label { font-size: 12px; margin-bottom: 10px; }
+  .reviews .detail-title { font-size: 32px; margin-bottom: 14px; }
+  .reviews .detail-quote { font-size: calc(22px * var(--qs, 1)); line-height: 1.38; }
+  .reviews .detail-name { font-size: 26px; margin-top: 22px; }
+  .reviews .detail-role { font-size: 12px; }
+  .reviews .detail-actions { margin-top: 24px; gap: 10px; }
+  .reviews .detail-actions .pill { padding: 13px 20px; font-size: 14px; }
+  .reviews[data-mode="detail"]::before { display: none; }
+}
+@media (max-width: 900px) {
+  .reviews .close-button { top: 84px; bottom: auto; left: auto; right: 18px; translate: none; width: 42px; height: 42px; }
+  .reviews .detail-photo { height: 40svh; }
+  .reviews .detail-panel { padding-bottom: 40px; }
+}
