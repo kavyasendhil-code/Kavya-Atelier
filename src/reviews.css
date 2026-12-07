@@ -1,0 +1,1554 @@
+/* Reviews — "reading room" of client volumes. Scoped under .reviews. */
+
+    .reviews {
+      --pink: var(--ink);
+      --text: var(--ink);
+      --muted: color-mix(in oklab, var(--ink) 62%, var(--page));
+      --periwinkle: #111;
+      --paper: #ece9e1;
+      --serif: var(--font);
+      --ease: cubic-bezier(.2, .78, .2, 1);
+      --mx: 0px;
+      --my: 0px;
+    }
+
+    .reviews *, .reviews *::before, .reviews *::after {
+      box-sizing: border-box;
+    }
+
+    .reviews button,
+    .reviews a {
+      font: inherit;
+    }
+
+    .reviews button {
+      color: inherit;
+    }
+
+    .reviews {
+      position: relative;
+      color: var(--text);
+      font-family: var(--serif);
+      -webkit-font-smoothing: antialiased;
+      text-align: left;
+      text-transform: none;
+      letter-spacing: normal;
+      opacity: 1;
+      isolation: isolate;
+      width: 100%;
+      min-height: 100svh;
+      overflow: hidden;
+      background: var(--page);
+    }
+
+    .reviews .close-button,
+    .reviews .pill,
+    .reviews .book-card {
+      border: 0;
+      outline: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reviews .close-button:focus-visible,
+    .reviews .pill:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 4px;
+    }
+
+    .reviews .hero-word {
+      position: absolute;
+      z-index: 1;
+      top: 11.5vh;
+      left: 50%;
+      margin: 0;
+      color: var(--pink);
+      font-size: clamp(110px, 17vw, 250px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      text-transform: uppercase;
+      line-height: .86;
+      white-space: nowrap;
+      transform: translate3d(calc(-50% + var(--mx) * -.12), calc(var(--my) * -.12), 0);
+      transition: opacity 700ms ease, filter 700ms ease, transform 900ms var(--ease);
+      user-select: none;
+    }
+
+    .reviews .gallery {
+      position: absolute;
+      z-index: 5;
+      inset: 0;
+      perspective: 1400px;
+      transform-style: flat;
+    }
+
+    .reviews .book-card {
+      --hover-y: 0px;
+      --local-x: 0px;
+      --local-y: 0px;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--w);
+      aspect-ratio: .672 / 1;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      transform:
+        translate3d(
+          calc(-50% + var(--local-x)),
+          calc(var(--hover-y) + var(--local-y)),
+          0
+        )
+        rotate(var(--r))
+        rotateY(var(--yaw));
+      transform-style: preserve-3d;
+      transition:
+        left 1100ms var(--ease),
+        top 1100ms var(--ease),
+        width 1100ms var(--ease),
+        opacity 500ms ease,
+        filter 500ms ease,
+        transform 520ms var(--ease);
+      will-change: transform, left, top, width;
+    }
+
+    .reviews .book-card[data-book="one"] {
+      --x: 20.5%;
+      --y: 41%;
+      --w: min(35vw, 540px);
+      --r: -8deg;
+      --yaw: -7deg;
+      z-index: 1;
+    }
+
+    .reviews .book-card[data-book="two"] {
+      --x: 50%;
+      --y: 33%;
+      --w: min(38vw, 600px);
+      --r: .8deg;
+      --yaw: -3deg;
+      z-index: 3;
+    }
+
+    .reviews .book-card[data-book="three"] {
+      --x: 79.5%;
+      --y: 42%;
+      --w: min(35vw, 540px);
+      --r: 8deg;
+      --yaw: 7deg;
+      z-index: 2;
+    }
+
+    .reviews .book-card:hover,
+    .reviews .book-card[data-hovered="true"] {
+      --hover-y: -28px;
+      z-index: 8;
+    }
+
+    .reviews .book {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 800ms var(--ease);
+    }
+
+    .reviews .book-card:hover .book {
+      transform: scale(1.035) rotateX(-1.5deg);
+    }
+
+    .reviews .book-back,
+    .reviews .page-block,
+    .reviews .page-fan,
+    .reviews .front-cover,
+    .reviews .book-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 3px 7px 7px 3px;
+    }
+
+    .reviews .book-shadow {
+      z-index: -2;
+      inset: 5% -4% -2% 4%;
+      border-radius: 12px;
+      background: rgba(17, 17, 17, .38);
+      filter: blur(22px);
+      opacity: .72;
+      transform: translate3d(18px, 28px, -60px);
+    }
+
+    .reviews .book-back {
+      z-index: 0;
+      background: var(--cover-color);
+      box-shadow: 0 18px 30px rgba(24, 18, 10, .4);
+      transform: translate3d(7px, 1px, -26px);
+    }
+
+    .reviews .page-block {
+      z-index: 1;
+      inset: 1.7% 1.4% 1.7% 3.8%;
+      overflow: visible;
+      border: 1px solid rgba(84, 68, 45, .25);
+      border-radius: 2px 5px 5px 2px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(105, 86, 58, .14) 0,
+          rgba(105, 86, 58, .14) 1px,
+          transparent 1px,
+          transparent 2.8px
+        ),
+        linear-gradient(90deg, #cfc1a4 0%, #f2e8d2 14%, #e7dac0 87%, #cbb894 100%);
+      box-shadow: 7px 5px 16px rgba(31, 23, 13, .26);
+      transform: translate3d(7px, 1px, -12px);
+      transition: transform 1100ms var(--ease), inset 1100ms var(--ease);
+    }
+
+    .reviews .page-block::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      right: 1px;
+      left: 1px;
+      height: 8px;
+      border-radius: 2px 4px 0 0;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #d9cbae 0,
+          #d9cbae 2px,
+          #f2e7cf 2px,
+          #f2e7cf 5px
+        );
+      transform: skewX(-8deg);
+      transform-origin: bottom left;
+    }
+
+    .reviews .page-block::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -7px;
+      width: 8px;
+      height: 100%;
+      border-radius: 0 4px 4px 0;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          #cbb995 0,
+          #cbb995 1px,
+          #eee3cd 1px,
+          #eee3cd 3px
+        );
+      box-shadow: 3px 2px 7px rgba(35, 26, 14, .18);
+      transform: skewY(-2deg);
+      transform-origin: left center;
+    }
+
+    .reviews .page-fan {
+      z-index: 2;
+      inset: 2.4% 2% 2.4% 4.3%;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    .reviews .page-fan i {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border: 1px solid rgba(102, 83, 55, .22);
+      border-radius: 2px 5px 5px 2px;
+      background:
+        linear-gradient(90deg, rgba(116, 91, 56, .22), transparent 9%),
+        repeating-linear-gradient(
+          0deg,
+          #f0e6d0 0,
+          #f0e6d0 2px,
+          #e6d8ba 2px,
+          #e6d8ba 3px
+        );
+      box-shadow: 3px 5px 10px rgba(37, 28, 16, .08);
+      opacity: 0;
+      transform: translate3d(0, 0, 0) rotateY(0);
+      transform-origin: 1.5% center;
+      transition: opacity 500ms ease, transform 1200ms var(--ease);
+    }
+
+    .reviews .front-cover {
+      z-index: 3;
+      overflow: hidden;
+      border: 1px solid rgba(238, 224, 194, .2);
+      background-color: var(--cover-color);
+      background-image: var(--cover);
+      background-position: center;
+      background-size: cover;
+      box-shadow:
+        0 25px 38px rgba(24, 18, 10, .4),
+        inset -12px 0 18px rgba(0, 0, 0, .16),
+        inset 4px 0 9px rgba(255, 255, 255, .12);
+      transform: translate3d(0, 0, 12px);
+      transform-origin: 1.5% center;
+      transform-style: preserve-3d;
+      transition: transform 1200ms var(--ease), box-shadow 600ms ease;
+    }
+
+    .reviews .front-cover::before {
+      content: "";
+      position: absolute;
+      z-index: 3;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 5.5%;
+      background:
+        linear-gradient(
+          90deg,
+          rgba(0, 0, 0, .35),
+          rgba(255, 255, 255, .08) 35%,
+          rgba(0, 0, 0, .12) 75%,
+          transparent
+        );
+      mix-blend-mode: multiply;
+      opacity: .8;
+    }
+
+    .reviews .front-cover::after {
+      content: "";
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      border: 3px solid rgba(255, 255, 255, .04);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .reviews .cover-motion {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 420ms ease;
+      pointer-events: none;
+    }
+
+    .reviews .cover-motion[data-ready="true"] {
+      opacity: 1;
+    }
+
+    .reviews .cover-copy {
+      position: absolute;
+      z-index: 2;
+      inset: 5.8% 7.5% 5.5%;
+      display: grid;
+      grid-template-rows: auto auto auto 1fr auto;
+      align-content: start;
+      color: var(--cover-ink);
+      text-align: center;
+      text-shadow: 0 1px 0 rgba(241, 226, 196, .24);
+    }
+
+    .reviews .cover-kicker {
+      font-size: clamp(8px, .72vw, 11px);
+      font-weight: 500;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .reviews .cover-title {
+      margin-top: 2.2%;
+      font-size: clamp(35px, 4.3vw, 64px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: .9;
+    }
+
+    .reviews .cover-subtitle {
+      margin-top: 3%;
+      font-size: clamp(10px, 1.05vw, 15px);
+      font-weight: 500;
+      letter-spacing: .035em;
+    }
+
+    .reviews .cover-footer {
+      align-self: end;
+      padding-top: 3%;
+      border-top: 1px solid currentColor;
+      font-size: clamp(7px, .62vw, 9px);
+      font-weight: 500;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .reviews .book-card[data-book="one"] .cover-copy {
+      --cover-ink: #31291e;
+    }
+
+    .reviews .book-card[data-book="two"] .cover-copy {
+      --cover-ink: #4b281a;
+    }
+
+    .reviews .book-card[data-book="three"] .cover-copy {
+      --cover-ink: #293024;
+    }
+
+    .reviews .open-badge {
+      position: absolute;
+      z-index: 6;
+      top: 47%;
+      left: 50%;
+      display: grid;
+      width: 94px;
+      height: 66px;
+      place-items: center;
+      color: #312a21;
+      background: #efe3ca;
+      clip-path: polygon(
+        3% 22%, 10% 8%, 25% 7%, 38% 1%, 51% 6%, 66% 2%,
+        77% 10%, 92% 11%, 96% 26%, 100% 39%, 95% 52%, 99% 67%,
+        88% 79%, 83% 93%, 68% 94%, 55% 100%, 42% 94%, 27% 98%,
+        17% 88%, 4% 84%, 5% 69%, 0 57%, 5% 43%, 1% 34%
+      );
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .12em;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.76) rotate(-3deg);
+      transition: opacity 260ms ease, transform 420ms var(--ease), filter 260ms ease;
+      pointer-events: none;
+    }
+
+    .reviews .book-card:hover .open-badge,
+    .reviews .book-card[data-hovered="true"] .open-badge,
+    .reviews .book-card:focus-visible .open-badge {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+    }
+
+    .reviews .book-card:focus-visible {
+      outline: 0;
+    }
+
+    .reviews .book-card:focus-visible .open-badge {
+      filter:
+        drop-shadow(0 7px 12px rgba(29, 22, 14, .34))
+        drop-shadow(0 0 8px rgba(224, 190, 137, .28));
+    }
+
+    .reviews .detail-panel {
+      position: absolute;
+      z-index: 12;
+      top: 14.5%;
+      right: 4.5%;
+      width: min(47.5%, 650px);
+      opacity: 0;
+      transition: opacity 520ms ease 280ms;
+      pointer-events: none;
+    }
+
+    .reviews .detail-title {
+      margin: 0 0 24px;
+      color: var(--pink);
+      font-size: clamp(40px, 4.6vw, 68px);
+      font-weight: 500;
+      letter-spacing: -.04em;
+      text-transform: uppercase;
+      line-height: .95;
+    }
+
+    .reviews .detail-description {
+      max-width: 600px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(14px, 1.28vw, 17px);
+      line-height: 1.64;
+    }
+
+    .reviews .detail-scroll {
+      max-height: clamp(340px, calc(100svh - 450px), 600px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0 22px 76px 0;
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0,
+        #000 calc(100% - 76px),
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        #000 0,
+        #000 calc(100% - 76px),
+        transparent 100%
+      );
+      scrollbar-color: rgba(17, 17, 17, .55) rgba(17, 17, 17, .08);
+      scrollbar-width: thin;
+    }
+
+    .reviews .detail-scroll:focus-visible {
+      border-radius: 8px;
+      outline: 1px solid rgba(17, 17, 17, .5);
+      outline-offset: 8px;
+    }
+
+    .reviews .detail-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .reviews .detail-scroll::-webkit-scrollbar-track {
+      border-radius: 999px;
+      background: rgba(17, 17, 17, .08);
+    }
+
+    .reviews .detail-scroll::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(17, 17, 17, .55);
+    }
+
+    .reviews .doc-section {
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(17, 17, 17, .14);
+    }
+
+    .reviews .doc-label {
+      margin: 0 0 16px;
+      color: var(--pink);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .reviews .doc-steps {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: guide-step;
+    }
+
+    .reviews .doc-steps li {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      counter-increment: guide-step;
+    }
+
+    .reviews .doc-steps li::before {
+      content: counter(guide-step, decimal-leading-zero);
+      padding-top: 2px;
+      color: color-mix(in oklab, var(--ink) 50%, var(--page));
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+
+    .reviews .doc-step-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .reviews .doc-step-copy strong {
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .reviews .doc-step-copy span,
+    .reviews .doc-review {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.58;
+    }
+
+    .reviews .prompt-block {
+      padding: 17px 18px;
+      border: 1px solid rgba(17, 17, 17, .14);
+      border-radius: 12px;
+      background: rgba(17, 17, 17, .04);
+      box-shadow: none;
+    }
+
+    .reviews .prompt-block code {
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.58;
+      white-space: pre-wrap;
+    }
+
+    .reviews .doc-review {
+      margin: 0;
+    }
+
+    .reviews .meta-row {
+      display: grid;
+      grid-template-columns: max-content 1px max-content 1fr;
+      align-items: center;
+      gap: clamp(16px, 2vw, 27px);
+      margin-top: 22px;
+      color: var(--pink);
+    }
+
+    .reviews .stars {
+      display: flex;
+      gap: 8px;
+      font-size: 24px;
+      letter-spacing: .02em;
+      line-height: 1;
+    }
+
+    .reviews .stars .dim {
+      color: rgba(17, 17, 17, .28);
+    }
+
+    .reviews .meta-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(17, 17, 17, .2);
+    }
+
+    .reviews .review-source,
+    .reviews .year {
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .reviews .year {
+      justify-self: end;
+    }
+
+    .reviews .detail-rule {
+      height: 1px;
+      margin: 10px 0 22px;
+      border: 0;
+      background: rgba(17, 17, 17, .14);
+    }
+
+    .reviews .bottom-dock {
+      position: fixed;
+      z-index: 24;
+      right: 4.5%;
+      bottom: 28px;
+      width: min(47.5%, 650px);
+    }
+
+    .reviews .bottom-dock .meta-row {
+      margin: 0 10px;
+    }
+
+    .reviews .bottom-dock .detail-rule {
+      margin: 10px 8px 14px;
+    }
+
+    .reviews .action-rail {
+      --action-inset: 8px;
+      display: flex;
+      align-items: center;
+      gap: var(--action-inset);
+      width: 100%;
+      padding: var(--action-inset);
+      border: 1px solid rgba(17, 17, 17, .08);
+      border-radius: 32px;
+      background: rgba(236, 233, 225, .88);
+      box-shadow: 0 16px 32px -12px rgba(0, 0, 0, .2);
+      backdrop-filter: blur(12px);
+    }
+
+    .reviews .pill {
+      display: inline-flex;
+      flex: 1 1 0;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 58px;
+      padding: 0 18px;
+      border-radius: 24px;
+      background: var(--periwinkle);
+      color: #fff;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: transform 220ms var(--ease), filter 220ms ease, background 220ms ease;
+    }
+
+    .reviews .pill:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .reviews .pill.language {
+      gap: 10px;
+      background: var(--paper);
+      color: #111;
+    }
+
+    .reviews .pill.language svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .reviews .pill.icon-only {
+      flex: 0 0 58px;
+      width: 58px;
+      min-width: 58px;
+      padding: 0;
+      background: #fff;
+      color: #111;
+    }
+
+    .reviews .pill.icon-only svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      transition: fill 220ms ease;
+    }
+
+    .reviews .pill.icon-only[aria-pressed="true"] svg {
+      fill: var(--pink);
+      stroke: var(--pink);
+    }
+
+    .reviews .close-button {
+      position: absolute;
+      z-index: 52;
+      top: 92px;
+      left: auto;
+      right: 4.5%;
+      display: grid;
+      width: 54px;
+      height: 54px;
+      place-items: center;
+      border: 1px solid rgba(17, 17, 17, .3);
+      border-radius: 50%;
+      background: var(--page);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 27px;
+      font-weight: 200;
+      opacity: 0;
+      transform: translate3d(0, -18px, 0) rotate(-45deg);
+      transition: opacity 400ms ease, transform 620ms var(--ease), background 220ms ease;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+    }
+
+    .reviews .close-button:hover {
+      background: rgba(17, 17, 17, .06);
+    }
+
+    .reviews .blossom-field {
+      position: absolute;
+      z-index: 9;
+      inset: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 700ms ease 250ms;
+      pointer-events: none;
+    }
+
+    .reviews .blossom {
+      --blossom-size: 26px;
+      position: absolute;
+      top: -12vh;
+      left: var(--blossom-x);
+      width: var(--blossom-size);
+      height: var(--blossom-size);
+      opacity: .92;
+      transform-style: preserve-3d;
+      animation: rvBlossomFall var(--blossom-duration) linear var(--blossom-delay) infinite;
+    }
+
+    .reviews .blossom i {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 42%;
+      height: 60%;
+      border-radius: 72% 72% 58% 58%;
+      background:
+        radial-gradient(circle at 50% 82%, rgba(12, 31, 28, .55) 0 10%, transparent 11%),
+        linear-gradient(180deg, #FEEEBD 0%, #cfe0d6 70%, #94C4B8 100%);
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .42);
+      transform-origin: 50% 100%;
+    }
+
+    .reviews .blossom i:nth-child(1) {
+      transform: translate(-50%, -100%) rotate(0deg);
+    }
+
+    .reviews .blossom i:nth-child(2) {
+      transform: translate(-50%, -100%) rotate(72deg);
+    }
+
+    .reviews .blossom i:nth-child(3) {
+      transform: translate(-50%, -100%) rotate(144deg);
+    }
+
+    .reviews .blossom i:nth-child(4) {
+      transform: translate(-50%, -100%) rotate(216deg);
+    }
+
+    .reviews .blossom i:nth-child(5) {
+      transform: translate(-50%, -100%) rotate(288deg);
+    }
+
+    .reviews .blossom::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18%;
+      height: 18%;
+      border-radius: 50%;
+      background: #0c1f1c;
+      box-shadow: 0 0 0 2px rgba(107, 70, 51, .18);
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes rvBlossomFall {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotateX(18deg) rotateZ(var(--blossom-r));
+      }
+      32% {
+        transform: translate3d(36px, 34vh, 0) rotateX(154deg) rotateZ(calc(var(--blossom-r) + 126deg));
+      }
+      68% {
+        transform: translate3d(-30px, 78vh, 0) rotateX(284deg) rotateZ(calc(var(--blossom-r) + 272deg));
+      }
+      100% {
+        transform: translate3d(20px, 122vh, 0) rotateX(430deg) rotateZ(calc(var(--blossom-r) + 430deg));
+      }
+    }
+
+    .reviews .toast {
+      position: fixed;
+      z-index: 80;
+      bottom: 22px;
+      left: 50%;
+      max-width: calc(100vw - 32px);
+      padding: 12px 18px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 999px;
+      background: rgba(36, 32, 25, .88);
+      color: var(--paper);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, .22);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translate(-50%, 20px);
+      transition: opacity 250ms ease, transform 350ms var(--ease);
+      pointer-events: none;
+      backdrop-filter: blur(12px);
+    }
+
+    .reviews .toast[data-show="true"] {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .reviews[data-mode="detail"] .hero-word {
+      opacity: 0;
+      filter: blur(16px);
+      transform: translate3d(-50%, -34px, 0) scale(.9);
+    }
+
+    .reviews[data-mode="detail"] .book-card:not(.selected) {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate3d(-50%, 60vh, -200px) rotate(var(--r)) scale(.8);
+      pointer-events: none;
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected {
+      --hover-y: 0px;
+      --local-x: 0px;
+      --local-y: 0px;
+      --detail-yaw: -5deg;
+      --detail-pitch: 0deg;
+      left: 27%;
+      top: 50%;
+      width: min(30vw, 415px);
+      z-index: 14;
+      cursor: default;
+      transform: translate3d(-50%, -50%, 0) rotate(-3deg);
+      pointer-events: none;
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .book {
+      transform: scale(1.02) rotateX(var(--detail-pitch)) rotateY(var(--detail-yaw));
+      transition-duration: 170ms;
+      transition-timing-function: cubic-bezier(.2, .78, .2, 1);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .front-cover {
+      box-shadow:
+        25px 26px 44px rgba(29, 21, 11, .34),
+        inset -12px 0 18px rgba(0, 0, 0, .13),
+        inset 4px 0 9px rgba(255, 255, 255, .1);
+      transform: translate3d(0, 0, 18px) rotateY(-29deg);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-block {
+      inset: 1.9% 1.5% 1.9% 4.4%;
+      transform: translate3d(6px, 1px, -11px);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-fan i {
+      opacity: 1;
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-fan i:nth-child(1) {
+      transform: translate3d(0, 0, 10px) rotateY(-4deg);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-fan i:nth-child(2) {
+      transform: translate3d(0, 0, 11px) rotateY(-8deg);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-fan i:nth-child(3) {
+      transform: translate3d(0, 0, 12px) rotateY(-12deg);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .page-fan i:nth-child(4) {
+      transform: translate3d(0, 0, 13px) rotateY(-16deg);
+    }
+
+    .reviews[data-mode="detail"] .book-card.selected .open-badge {
+      opacity: 0;
+    }
+
+    .reviews[data-mode="detail"] .detail-panel {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reviews[data-mode="gallery"] .detail-panel {
+      transition-duration: 160ms;
+      transition-delay: 0ms;
+    }
+
+    .reviews[data-mode="detail"] .close-button {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0);
+      pointer-events: auto;
+    }
+
+    .reviews[data-mode="detail"] .blossom-field {
+      opacity: 1;
+    }
+
+    @media (max-width: 900px) {
+
+      .reviews {
+        min-height: 100svh;
+        overflow: hidden;
+      }
+
+      .reviews .hero-word {
+        top: 17vh;
+        font-size: clamp(128px, 28vw, 230px);
+      }
+
+      .reviews .book-card[data-book="one"] {
+        --x: 14%;
+        --y: 41%;
+        --w: min(49vw, 360px);
+      }
+
+      .reviews .book-card[data-book="two"] {
+        --x: 50%;
+        --y: 35%;
+        --w: min(54vw, 395px);
+      }
+
+      .reviews .book-card[data-book="three"] {
+        --x: 87%;
+        --y: 42%;
+        --w: min(49vw, 360px);
+      }
+
+      .reviews[data-mode="detail"] {
+        min-height: calc(100svh + 760px);
+        overflow-y: auto;
+      }
+
+      .reviews[data-mode="detail"] .book-card.selected {
+        left: 50%;
+        top: 50svh;
+        width: min(58vw, 340px);
+      }
+
+      .reviews .detail-panel {
+        top: calc(100svh + 48px);
+        right: 7%;
+        left: 7%;
+        width: auto;
+        padding-bottom: 130px;
+      }
+
+      .reviews .detail-scroll {
+        max-height: min(500px, calc(100svh - 310px));
+      }
+
+      .reviews .detail-title {
+        font-size: clamp(48px, 10vw, 70px);
+      }
+
+      .reviews .bottom-dock {
+        right: 20px;
+        bottom: 20px;
+        left: 20px;
+        width: auto;
+      }
+
+      .reviews .action-rail {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .reviews .action-rail::-webkit-scrollbar {
+        display: none;
+      }
+
+      .reviews .pill {
+        min-width: 132px;
+      }
+
+      .reviews .pill.icon-only {
+        min-width: 58px;
+      }
+    }
+
+    @media (max-width: 560px) {
+
+      .reviews .hero-word {
+        top: 22vh;
+        font-size: 38vw;
+      }
+
+      .reviews .book-card[data-book="one"] {
+        --x: 4%;
+        --y: 45%;
+        --w: 66vw;
+      }
+
+      .reviews .book-card[data-book="two"] {
+        --x: 50%;
+        --y: 40%;
+        --w: 72vw;
+      }
+
+      .reviews .book-card[data-book="three"] {
+        --x: 96%;
+        --y: 46%;
+        --w: 66vw;
+      }
+
+      .reviews[data-mode="detail"] {
+        min-height: calc(100svh + 760px);
+      }
+
+      .reviews[data-mode="detail"] .book-card.selected {
+        width: min(67vw, 315px);
+      }
+
+      .reviews .detail-panel {
+        right: 20px;
+        left: 20px;
+      }
+
+      .reviews .detail-scroll {
+        padding-right: 14px;
+      }
+
+      .reviews .pill {
+        min-width: 0;
+        min-height: 54px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      .reviews .pill.language svg {
+        display: none;
+      }
+
+      .reviews .pill.icon-only {
+        flex-basis: 54px;
+        width: 54px;
+        min-width: 54px;
+      }
+
+      .reviews .meta-row {
+        grid-template-columns: max-content 1px 1fr;
+      }
+
+      .reviews .year {
+        display: none;
+      }
+
+      .reviews .close-button {
+        top: 84px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reviews .cover-motion {
+        display: none !important;
+      }
+
+      .reviews *, .reviews *::before, .reviews *::after,
+      .reviews *::before,
+      .reviews *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+  
+/* ---- Site type: Fraunces for display (as Services / Process), Helvetica for body ---- */
+.reviews { --serif: "Fraunces", Georgia, serif; font-family: var(--font); }
+.reviews .hero-word,
+.reviews .detail-title,
+.reviews .cover-title,
+.reviews .cover-subtitle {
+  font-family: var(--serif);
+  font-weight: 400;
+  text-transform: none;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+}
+.reviews .hero-word { top: 8vh; font-size: clamp(110px, 16vw, 240px); letter-spacing: -.03em; line-height: .95; }
+.reviews .detail-title { font-size: clamp(44px, 5.2vw, 80px); letter-spacing: -.02em; line-height: 1; }
+.reviews .cover-title { letter-spacing: -.025em; line-height: .95; }
+.reviews .cover-subtitle { font-weight: 400; letter-spacing: 0; }
+
+/* ---- Books sized from the viewport height too, so each one is fully on screen ---- */
+@media (min-width: 901px) {
+  .reviews .book-card[data-book="two"]   { --x: 50%;   --y: 21%; --w: min(34vw, 50svh); }
+  .reviews .book-card[data-book="one"]   { --x: 21%;   --y: 30%; --w: min(29vw, 42svh); }
+  .reviews .book-card[data-book="three"] { --x: 79%;   --y: 31%; --w: min(29vw, 42svh); }
+}
+@media (max-width: 900px) {
+  .reviews .book-card[data-book="two"]   { --y: 24%; --w: min(54vw, 46svh); }
+  .reviews .book-card[data-book="one"],
+  .reviews .book-card[data-book="three"] { --y: 32%; --w: min(44vw, 38svh); }
+}
+.reviews .book-card[data-book="one"] .cover-title,
+.reviews .book-card[data-book="three"] .cover-title { font-size: clamp(26px, 3.1vw, 48px); }
+.reviews .cover-title { font-size: clamp(30px, 3.7vw, 56px); }
+
+/* ---- Heading lifted ~3cm so it clears the books; panel sits higher and clear of the dock ---- */
+.reviews .hero-word { top: max(0px, calc(8vh - 3cm)); }
+.reviews .detail-panel { top: 9%; }
+.reviews .detail-scroll { max-height: clamp(300px, calc(100svh - 400px), 600px); }
+.reviews .bottom-dock { bottom: 36px; }
+.reviews .review-source { font-size: 16px; }
+.reviews .close-button { top: 8%; }
+
+/* ---- Simple review panel: label, short quote, name, role (no scrolling) ---- */
+.reviews .blossom-field { display: none; }
+.reviews .detail-label {
+  margin: 0 0 14px; color: var(--muted); font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+}
+.reviews .detail-title { margin: 0 0 clamp(20px, 3.5vh, 36px); }
+.reviews .detail-quote {
+  margin: 0; max-width: 30ch; color: var(--ink);
+  font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2.3vw, 34px); line-height: 1.3; letter-spacing: -.01em;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 72;
+}
+.reviews .detail-name {
+  margin: clamp(24px, 4vh, 40px) 0 0; font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 2.4vw, 36px); line-height: 1.1; letter-spacing: -.015em;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 96;
+}
+.reviews .detail-role { margin: 6px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.reviews .detail-actions { display: flex; gap: 10px; margin-top: clamp(28px, 5vh, 52px); flex-wrap: wrap; }
+.reviews .detail-actions .pill { flex: 0 0 auto; min-height: 50px; padding: 0 26px; font-size: 14px; }
+
+@media (min-width: 901px) {
+  .reviews .detail-panel { top: 50%; transform: translateY(-50%); width: min(44%, 600px); right: 6%; }
+  .reviews .close-button { top: 8%; }
+}
+@media (max-width: 900px) {
+  .reviews .detail-panel { padding-bottom: 60px; }
+}
+
+/* Illustrated covers: keep only kicker + title on the blank parchment; the art needs the rest. */
+.reviews .cover-subtitle, .reviews .cover-footer { display: none; }
+.reviews .cover-title { margin-top: 3.5%; }
+
+/* =====================================================================
+   Open book: the cover swings open to a two-page spread.
+   Left page (inside of the cover) = customer photo, right page = their words.
+   ===================================================================== */
+.reviews { --pw: min(40vw, 52svh); }   /* width of ONE page of the open book */
+
+/* The cover now has two faces (art outside, photo page inside) so it must keep 3D */
+.reviews .front-cover { overflow: visible; background: none; border: 0; box-shadow: none; transform-style: preserve-3d; }
+.reviews .front-cover::before, .reviews .front-cover::after { display: none; }
+.reviews .cover-face, .reviews .cover-inside { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.reviews .cover-face {
+  border-radius: inherit;
+  border: 1px solid rgba(238, 224, 194, .2);
+  background-color: var(--cover-color);
+  background-image: var(--cover);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 25px 38px rgba(24, 18, 10, .4), inset -12px 0 18px rgba(0, 0, 0, .16), inset 4px 0 9px rgba(255, 255, 255, .12);
+}
+.reviews .cover-face::before {
+  content: ""; position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 5.5%;
+  background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.08) 35%, rgba(0,0,0,.12) 75%, transparent);
+  mix-blend-mode: multiply; opacity: .8;
+}
+.reviews .cover-face::after { content: ""; position: absolute; z-index: 4; inset: 0; border: 3px solid rgba(255,255,255,.04); border-radius: inherit; pointer-events: none; }
+
+/* inside of the cover = left page */
+.reviews .cover-inside {
+  transform: rotateY(180deg);
+  border-radius: 7px 3px 3px 7px;
+  display: grid; place-items: center;
+  background:
+    linear-gradient(270deg, rgba(92, 70, 38, .26) 0, rgba(92, 70, 38, .08) 6%, transparent 16%),
+    linear-gradient(90deg, #f3ead5 0%, #eee2c8 100%);
+  border: 1px solid rgba(84, 68, 45, .22);
+}
+.reviews .ph-frame {
+  width: 76%; aspect-ratio: .74 / 1; padding: 6.5%;
+  background: var(--accent);
+  transform: rotate(-1.6deg);
+  box-shadow: 10px 12px 0 -2px color-mix(in srgb, var(--accent) 55%, #000 25%), 0 18px 30px -10px rgba(40, 28, 12, .45);
+}
+.reviews .ph-photo {
+  display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 30%, #f1e8d2), color-mix(in srgb, var(--accent) 55%, #e6d8b8));
+}
+.reviews .ph-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reviews .ph-photo b {
+  font-family: var(--serif); font-weight: 400; font-size: calc(var(--pw) * .34); letter-spacing: -.02em; line-height: 1;
+  color: color-mix(in srgb, var(--accent) 80%, #000 25%); opacity: .75;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+}
+
+/* detail mode: open spread centred, cover flipped over the spine */
+.reviews[data-mode="detail"] .book-card.selected {
+  left: calc(50% + var(--pw) / 2); top: 50%; width: var(--pw);
+  transform: translate3d(-50%, -50%, 0) rotate(0deg);
+}
+.reviews[data-mode="detail"] .book-card.selected .book { transform: scale(1) rotateX(var(--detail-pitch)) rotateY(var(--detail-yaw)); }
+.reviews[data-mode="detail"] .book-card.selected .front-cover {
+  transform: translate3d(0, 0, 2px) rotateY(-180deg);
+  transition: transform 1300ms var(--ease) 320ms;
+}
+.reviews[data-mode="detail"] .book-card.selected .cover-face { box-shadow: 0 25px 38px rgba(24, 18, 10, .25); }
+.reviews[data-mode="detail"] .book-card.selected .page-fan i { opacity: 0; }
+.reviews[data-mode="detail"] .book-card.selected .page-block {
+  inset: 0; transform: translate3d(0, 0, 0);
+  background:
+    linear-gradient(90deg, rgba(92, 70, 38, .26) 0, rgba(92, 70, 38, .08) 6%, transparent 16%),
+    linear-gradient(90deg, #f0e6cf 0%, #eadfc4 100%);
+  border-radius: 3px 7px 7px 3px;
+}
+.reviews[data-mode="detail"] .book-card.selected .page-block::before { display: none; }
+
+/* right page = the review text, laid over the page */
+@media (min-width: 901px) {
+  .reviews .detail-panel {
+    z-index: 20; top: 50%; left: 50%; right: auto; width: var(--pw); height: calc(var(--pw) / .672);
+    transform: translateY(-50%); padding: calc(var(--pw) * .10) calc(var(--pw) * .09);
+    display: flex; flex-direction: column; justify-content: center;
+    transition: opacity 600ms ease 900ms;
+  }
+  .reviews[data-mode="gallery"] .detail-panel { transition-duration: 160ms; transition-delay: 0ms; }
+  .reviews .detail-label { font-size: calc(var(--pw) * .03); margin-bottom: calc(var(--pw) * .03); }
+  .reviews .detail-title { font-size: calc(var(--pw) * .092); margin: 0 0 calc(var(--pw) * .06); }
+  .reviews .detail-quote { font-size: calc(var(--pw) * .06); max-width: none; }
+  .reviews .detail-name { font-size: calc(var(--pw) * .068); margin-top: calc(var(--pw) * .075); }
+  .reviews .detail-role { font-size: calc(var(--pw) * .028); }
+  .reviews .detail-actions { margin-top: calc(var(--pw) * .09); gap: 8px; }
+  .reviews .detail-actions .pill { min-height: 0; padding: calc(var(--pw) * .032) calc(var(--pw) * .06); font-size: calc(var(--pw) * .037); }
+  .reviews .close-button { right: 3%; top: 4%; }
+}
+@media (max-width: 900px) {
+  .reviews { --pw: min(44vw, 30svh); }
+  .reviews[data-mode="detail"] .book-card.selected { top: 36svh; }
+  .reviews .detail-panel { top: calc(100svh + 48px); }
+}
+@media (min-width: 901px) {
+  .reviews .detail-actions { flex-wrap: nowrap; }
+  .reviews .detail-actions .pill { padding: calc(var(--pw) * .03) calc(var(--pw) * .045); font-size: calc(var(--pw) * .033); white-space: nowrap; }
+  .reviews { --pw: min(40vw, 55svh); }
+}
+
+/* =====================================================================
+   Modern & clean: matte hardcovers in the site palette, rounded photo window,
+   white pages. Overrides the earlier vintage styling.
+   ===================================================================== */
+.reviews .book-card[data-book="one"] .cover-copy,
+.reviews .book-card[data-book="two"] .cover-copy { --cover-ink: #0c1f1c; }
+.reviews .book-card[data-book="three"] .cover-copy { --cover-ink: #FEEEBD; }
+
+.reviews .book-shadow { background: rgba(12, 31, 28, .42); }
+.reviews .book-back { border-radius: 4px 10px 10px 4px; box-shadow: 0 18px 30px rgba(12, 31, 28, .22); }
+
+/* cover: solid matte colour, photo window, left-aligned type */
+.reviews .cover-face {
+  border: 0; border-radius: 4px 10px 10px 4px;
+  background-image: none; background-color: var(--cover-color);
+  box-shadow: 0 30px 50px -20px rgba(12, 31, 28, .38), inset 3px 0 6px rgba(255, 255, 255, .25);
+}
+.reviews .cover-face::before { opacity: .22; width: 4.5%; }
+.reviews .cover-face::after {
+  inset: auto; top: 44%; left: 8%; right: 8%; bottom: 6%;
+  border: 0; border-radius: 12px;
+  background: var(--cover) center / cover no-repeat;
+  box-shadow: 0 14px 28px -14px rgba(12, 31, 28, .45);
+}
+.reviews .cover-copy { inset: 6.5% 8% auto; text-align: left; text-shadow: none; display: block; }
+.reviews .cover-kicker { font-size: clamp(8px, .7vw, 11px); font-weight: 500; letter-spacing: .18em; opacity: .75; }
+.reviews .cover-title { margin-top: 5%; font-size: clamp(26px, 3.1vw, 48px); line-height: 1; letter-spacing: -.025em; }
+.reviews .book-card[data-book="two"] .cover-title { font-size: clamp(30px, 3.5vw, 54px); }
+
+/* white pages */
+.reviews .page-block {
+  border: 1px solid rgba(12, 31, 28, .08);
+  background:
+    repeating-linear-gradient(0deg, rgba(12, 31, 28, .05) 0, rgba(12, 31, 28, .05) 1px, transparent 1px, transparent 3px),
+    linear-gradient(90deg, #e3e3e3 0%, #fff 14%, #f7f7f7 87%, #dcdcdc 100%);
+  box-shadow: 7px 5px 16px rgba(12, 31, 28, .14);
+}
+.reviews .page-block::before { background: repeating-linear-gradient(90deg, #dedede 0, #dedede 2px, #fafafa 2px, #fafafa 5px); }
+.reviews .page-block::after { background: repeating-linear-gradient(0deg, #d6d6d6 0, #d6d6d6 1px, #f6f6f6 1px, #f6f6f6 3px); box-shadow: 3px 2px 7px rgba(12, 31, 28, .12); }
+.reviews .page-fan i {
+  border-color: rgba(12, 31, 28, .08);
+  background: linear-gradient(90deg, rgba(12, 31, 28, .08), transparent 9%), repeating-linear-gradient(0deg, #fafafa 0, #fafafa 2px, #ececec 2px, #ececec 3px);
+}
+
+/* open spread: clean white pages, photo on the left */
+.reviews .cover-inside {
+  border: 1px solid rgba(12, 31, 28, .07); border-radius: 10px 4px 4px 10px;
+  background: linear-gradient(270deg, rgba(12, 31, 28, .14) 0, rgba(12, 31, 28, .04) 6%, transparent 16%), #fff;
+}
+.reviews .ph-frame { width: 72%; aspect-ratio: .8 / 1; padding: 0; background: none; transform: none; box-shadow: none; }
+.reviews .ph-photo { border-radius: 14px; background: var(--accent); box-shadow: 0 26px 44px -20px rgba(12, 31, 28, .45); }
+.reviews .ph-photo b { color: var(--on); opacity: .85; }
+.reviews[data-mode="detail"] .book-card.selected .page-block {
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(90deg, rgba(12, 31, 28, .14) 0, rgba(12, 31, 28, .04) 6%, transparent 16%), #fff;
+}
+.reviews[data-mode="detail"] .book-card.selected .cover-face { box-shadow: 0 25px 38px -18px rgba(12, 31, 28, .25); }
+
+/* "Read" badge: black pill like the site's buttons */
+.reviews .open-badge {
+  width: auto; height: auto; padding: 14px 26px; clip-path: none; border-radius: 999px;
+  background: #111; color: #fff; font-size: 12px; font-style: normal; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+}
+.reviews .cover-kicker, .reviews .cover-title { display: block; }
+
+/* =====================================================================
+   Black & white: off-white and black matte covers, monochrome photos, hairline details.
+   ===================================================================== */
+.reviews .book-card[data-book="one"] .cover-copy,
+.reviews .book-card[data-book="three"] .cover-copy { --cover-ink: #111; }
+.reviews .book-card[data-book="two"] .cover-copy { --cover-ink: #f3f3f1; }
+
+.reviews .book-shadow { background: rgba(0, 0, 0, .38); }
+.reviews .cover-face {
+  box-shadow: 0 30px 50px -22px rgba(0, 0, 0, .42), inset 0 0 0 1px rgba(0, 0, 0, .07), inset 3px 0 6px rgba(255, 255, 255, .18);
+}
+.reviews .book-card[data-book="two"] .cover-face { box-shadow: 0 30px 50px -22px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.reviews .cover-face::before { opacity: .12; }
+.reviews .cover-face::after {
+  border-radius: 6px;
+  filter: grayscale(1) contrast(1.05);
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, .5);
+}
+.reviews .cover-kicker {
+  padding-bottom: 5%; font-weight: 500; letter-spacing: .22em; opacity: .7;
+  border-bottom: 1px solid color-mix(in srgb, var(--cover-ink) 22%, transparent);
+}
+.reviews .cover-title { margin-top: 6%; font-weight: 300; letter-spacing: -.03em; }
+.reviews .book-back { box-shadow: 0 18px 30px rgba(0, 0, 0, .25); }
+
+/* open spread: monochrome photo block */
+.reviews .ph-photo { border-radius: 8px; box-shadow: 0 26px 44px -22px rgba(0, 0, 0, .5); }
+.reviews .ph-photo img { filter: grayscale(1) contrast(1.05); }
+.reviews .ph-photo b { font-weight: 300; opacity: .9; }
+.reviews[data-mode="detail"] .book-card.selected .page-block,
+.reviews .cover-inside {
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, .12) 0, rgba(0, 0, 0, .03) 6%, transparent 16%);
+}
+.reviews .cover-inside { background-image: linear-gradient(270deg, rgba(0, 0, 0, .12) 0, rgba(0, 0, 0, .03) 6%, transparent 16%); border-color: rgba(0, 0, 0, .07); }
+
+/* hover label: white pill reads on both the white and the black covers */
+.reviews .open-badge { background: #fff; color: #111; box-shadow: 0 10px 28px -8px rgba(0, 0, 0, .45); }
+.reviews { --paper: #ececec; }
+
+/* =====================================================================
+   Paper & ink, minimal: the original book's warmth and centred serif type, with a single
+   hairline frame, an arched colour photo and a quiet footer. No ornaments, no colour blocks.
+   ===================================================================== */
+.reviews .book-card .cover-copy { --cover-ink: #1d1a15; }
+.reviews .book-shadow { background: rgba(40, 32, 20, .4); }
+.reviews .book-back { box-shadow: 0 18px 30px rgba(40, 32, 20, .22); }
+
+.reviews .cover-face {
+  background-image: linear-gradient(160deg, #f5f0e4 0%, #eee8d8 55%, #e7dfcb 100%);
+  background-color: var(--cover-color);
+  box-shadow: 0 30px 50px -22px rgba(40, 32, 20, .45), inset 7px 0 9px -5px rgba(60, 46, 24, .22), inset 0 0 0 1px rgba(60, 46, 24, .10);
+}
+/* hairline frame (replaces the old spine shading layer) */
+.reviews .cover-face::before {
+  inset: 3.4%; width: auto; background: none; mix-blend-mode: normal; opacity: 1;
+  border: 1px solid rgba(29, 26, 21, .5); border-radius: 2px;
+}
+/* arched colour photo */
+.reviews .cover-face::after {
+  inset: auto; top: 42%; left: 15%; right: 15%; bottom: 12.5%;
+  border: 0; border-radius: 999px 999px 3px 3px; filter: none;
+  background: var(--cover) center / cover no-repeat;
+  box-shadow: 0 16px 30px -16px rgba(40, 32, 20, .5);
+}
+/* centred type */
+.reviews .cover-copy { inset: 7% 10% 5.2%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.reviews .cover-kicker { padding: 0; border: 0; font-size: clamp(7px, .62vw, 10px); letter-spacing: .24em; opacity: .65; }
+.reviews .cover-title { margin-top: 5%; font-weight: 400; letter-spacing: -.025em; line-height: .98; }
+.reviews .cover-subtitle { display: block; margin-top: 3.5%; font-size: clamp(9px, .85vw, 13px); font-weight: 400; opacity: .6; letter-spacing: .01em; }
+.reviews .cover-copy > span:nth-child(4) { flex: 1; }
+.reviews .cover-footer { display: block; padding: 0; border: 0; font-size: clamp(6px, .52vw, 8px); letter-spacing: .26em; opacity: .55; align-self: center; }
+
+/* warm paper pages */
+.reviews .page-block {
+  border-color: rgba(60, 46, 24, .14);
+  background:
+    repeating-linear-gradient(0deg, rgba(90, 75, 50, .08) 0, rgba(90, 75, 50, .08) 1px, transparent 1px, transparent 3px),
+    linear-gradient(90deg, #d9d0ba 0%, #f5f0e4 14%, #eee8d8 87%, #d3c9b0 100%);
+  box-shadow: 7px 5px 16px rgba(40, 32, 20, .16);
+}
+.reviews .page-block::before { background: repeating-linear-gradient(90deg, #dcd3bd 0, #dcd3bd 2px, #f5f0e4 2px, #f5f0e4 5px); }
+.reviews .page-block::after { background: repeating-linear-gradient(0deg, #d3c9b0 0, #d3c9b0 1px, #f1ecdf 1px, #f1ecdf 3px); box-shadow: 3px 2px 7px rgba(40, 32, 20, .14); }
+.reviews .page-fan i { border-color: rgba(60, 46, 24, .12); background: linear-gradient(90deg, rgba(90, 75, 50, .14), transparent 9%), repeating-linear-gradient(0deg, #f3eee1 0, #f3eee1 2px, #e9e2cf 2px, #e9e2cf 3px); }
+
+/* open spread: warm paper, colour photo in an arch on the left */
+.reviews .cover-inside {
+  border-color: rgba(60, 46, 24, .12);
+  background: linear-gradient(270deg, rgba(60, 46, 24, .20) 0, rgba(60, 46, 24, .05) 6%, transparent 16%), linear-gradient(90deg, #f5f0e4, #efe9d9);
+}
+.reviews[data-mode="detail"] .book-card.selected .page-block {
+  background: linear-gradient(90deg, rgba(60, 46, 24, .20) 0, rgba(60, 46, 24, .05) 6%, transparent 16%), linear-gradient(90deg, #f3eee1, #eee8d8);
+}
+.reviews .ph-frame { width: 64%; aspect-ratio: .74 / 1; }
+.reviews .ph-photo { border-radius: 999px 999px 4px 4px; box-shadow: 0 26px 44px -22px rgba(40, 32, 20, .5); }
+.reviews .ph-photo img { filter: none; }
+.reviews .ph-photo b { font-weight: 300; opacity: .8; padding-top: 18%; }
+
+.reviews .open-badge { background: #111; color: #fff; }
+.reviews { --paper: #e9e3d3; }
+
+/* ---- white paper (overrides the warm tones above) ---- */
+.reviews .book-card .cover-copy { --cover-ink: #111; }
+.reviews .book-shadow { background: rgba(0, 0, 0, .34); }
+.reviews .book-back { box-shadow: 0 18px 30px rgba(0, 0, 0, .2); }
+.reviews .cover-face {
+  background-image: linear-gradient(160deg, #ffffff 0%, #fbfbfb 55%, #f4f4f4 100%);
+  box-shadow: 0 30px 50px -22px rgba(0, 0, 0, .4), inset 7px 0 9px -5px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(0, 0, 0, .07);
+}
+.reviews .cover-face::before { border-color: rgba(17, 17, 17, .45); }
+.reviews .cover-face::after { box-shadow: 0 16px 30px -16px rgba(0, 0, 0, .45); }
+.reviews .page-block {
+  border-color: rgba(0, 0, 0, .09);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0, rgba(0, 0, 0, .05) 1px, transparent 1px, transparent 3px),
+    linear-gradient(90deg, #e2e2e2 0%, #ffffff 14%, #fafafa 87%, #dcdcdc 100%);
+  box-shadow: 7px 5px 16px rgba(0, 0, 0, .14);
+}
+.reviews .page-block::before { background: repeating-linear-gradient(90deg, #e0e0e0 0, #e0e0e0 2px, #ffffff 2px, #ffffff 5px); }
+.reviews .page-block::after { background: repeating-linear-gradient(0deg, #d8d8d8 0, #d8d8d8 1px, #f8f8f8 1px, #f8f8f8 3px); box-shadow: 3px 2px 7px rgba(0, 0, 0, .12); }
+.reviews .page-fan i { border-color: rgba(0, 0, 0, .08); background: linear-gradient(90deg, rgba(0, 0, 0, .1), transparent 9%), repeating-linear-gradient(0deg, #ffffff 0, #ffffff 2px, #eeeeee 2px, #eeeeee 3px); }
+.reviews .cover-inside {
+  border-color: rgba(0, 0, 0, .07);
+  background: linear-gradient(270deg, rgba(0, 0, 0, .14) 0, rgba(0, 0, 0, .04) 6%, transparent 16%), #ffffff;
+}
+.reviews[data-mode="detail"] .book-card.selected .page-block {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .14) 0, rgba(0, 0, 0, .04) 6%, transparent 16%), #ffffff;
+}
+.reviews .ph-photo { box-shadow: 0 26px 44px -22px rgba(0, 0, 0, .45); }
+.reviews { --paper: #ececec; }
+.reviews .book-card[data-book="one"] .cover-copy,
+.reviews .book-card[data-book="two"] .cover-copy,
+.reviews .book-card[data-book="three"] .cover-copy { --cover-ink: #111; }
+.reviews .book-card[data-book="two"] .cover-face { box-shadow: 0 30px 50px -22px rgba(0, 0, 0, .4), inset 7px 0 9px -5px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(0, 0, 0, .07); }
+
+/* ---- premium frame: fine double rule with a clear gap ---- */
+.reviews .cover-face::before {
+  inset: 3.6%;
+  border: 1px solid rgba(17, 17, 17, .78);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 5.7px rgba(17, 17, 17, .38);
+}
+/* ---- photo: clean rectangle, matted with a hairline ---- */
+.reviews .cover-face::after {
+  top: 43%; left: 16%; right: 16%; bottom: 13%;
+  border-radius: 1px;
+  box-shadow: 0 0 0 6px #fff, 0 0 0 6.7px rgba(17, 17, 17, .2), 0 18px 30px -14px rgba(0, 0, 0, .4);
+}
+.reviews .ph-frame { width: 66%; aspect-ratio: .78 / 1; }
+.reviews .ph-photo { border-radius: 1px; box-shadow: 0 0 0 7px #fff, 0 0 0 7.7px rgba(17, 17, 17, .2), 0 26px 44px -22px rgba(0, 0, 0, .45); }
+.reviews .ph-photo b { padding-top: 0; }
+
+/* ---- bigger open book (fills ~88% of the screen height, up to ~92% of its width) ---- */
+@media (min-width: 901px) {
+  .reviews { --pw: min(46vw, 59svh); }
+  .reviews .detail-quote { font-size: calc(var(--pw) * .06 * var(--qs, 1)); }
+  .reviews .close-button { top: 3%; right: 2.5%; }
+}
+
+/* ---- wider open book: pages are wider than tall-ish (.8) so the spread uses the screen width ---- */
+.reviews .book-card {
+  transition: left 1100ms var(--ease), top 1100ms var(--ease), width 1100ms var(--ease), aspect-ratio 1100ms var(--ease),
+    opacity 500ms ease, filter 500ms ease, transform 520ms var(--ease);
+}
+.reviews[data-mode="detail"] .book-card.selected { aspect-ratio: .8 / 1; }
+@media (min-width: 901px) {
+  .reviews { --pw: min(46vw, 70svh); }
+  .reviews .detail-panel { height: calc(var(--pw) / .8); }
+  .reviews .detail-label { font-size: calc(var(--pw) * .026); }
+  .reviews .detail-title { font-size: calc(var(--pw) * .078); }
+  .reviews .detail-quote { font-size: calc(var(--pw) * .05 * var(--qs, 1)); }
+  .reviews .detail-name { font-size: calc(var(--pw) * .058); }
+  .reviews .detail-role { font-size: calc(var(--pw) * .024); }
+  .reviews .detail-actions .pill { font-size: calc(var(--pw) * .028); padding: calc(var(--pw) * .026) calc(var(--pw) * .04); }
+}
+
+/* ---- the pages are always white paper, so their text is always dark (also in dark mode) ---- */
+.reviews .detail-label, .reviews .detail-role { color: rgba(17, 17, 17, .6); }
+.reviews .detail-title, .reviews .detail-quote, .reviews .detail-name { color: #111; }
+@media (min-width: 901px) { .reviews .close-button { top: 96px; right: 2.5%; } }
+
+/* ---- rise-from-the-bottom intro: --rise / --rise-r are tweened by GSAP (see reviews.js) ---- */
+.reviews .book-card {
+  transform:
+    translate3d(calc(-50% + var(--local-x)), calc(var(--hover-y) + var(--local-y) + var(--rise, 0px)), 0)
+    rotate(calc(var(--r) + var(--rise-r, 0deg)))
+    rotateY(var(--yaw));
+}
+.reviews .book-card.rv-rising { transition: none; pointer-events: none; }
+
+/* ---- open book: one seamless white spread, no shaded line/crease between the two pages ---- */
+.reviews[data-mode="detail"] .book-card.selected .cover-inside { background: #fff; border-color: transparent; box-shadow: none; }
+.reviews[data-mode="detail"] .book-card.selected .page-block { background: #fff; }
+.reviews[data-mode="detail"] .book-card.selected .cover-face { box-shadow: none; }
+.reviews[data-mode="detail"] .book-card.selected .front-cover { box-shadow: none; }
+.reviews[data-mode="detail"] .book-card.selected .page-block { box-shadow: 14px 12px 28px -10px rgba(0, 0, 0, .22); }
+.reviews[data-mode="detail"] .book-card.selected .page-block::after { display: none; }
+.reviews[data-mode="detail"] .book-card.selected .cover-face { visibility: hidden; }

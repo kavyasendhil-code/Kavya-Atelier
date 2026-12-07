@@ -10,6 +10,12 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="lg-refract" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="2" seed="4" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
   <div class="intro" aria-hidden="true">
     <div class="intro__half intro__half--l"><img class="ka" src="/ka-k.png" alt="" /></div>
     <div class="intro__half intro__half--r"><img class="ka" src="/ka-a.png" alt="" /></div>
@@ -17,15 +23,17 @@
 
   <nav class="nav">
     <a class="nav__logo" href="#hero" aria-label="Kavya Atelier"><img src="/ka-mark.png" alt="KA" /></a>
-    <ul class="nav__links">
-      <li><a href="#hero" aria-current="page">Home</a></li>
-      <li><a href="#services">Services</a></li>
-      <li><a href="#work">Projects</a></li>
-      <li><a href="#process">Process</a></li>
-      <li><a href="#reviews">Reviews</a></li>
-      <li><a href="#enquiry">Enquiry</a></li>
-    </ul>
-    <a class="nav__cta" href="#enquiry">Enquire</a>
+    <nav class="ct-bar" id="crest" aria-label="Sections"></nav>
+    <div class="nav__right">
+      <button class="nav__theme" id="theme" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="4"/><path class="rays" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <a class="circle-button nav__mail" href="https://wa.me/916385159722?text=Hi%20Kavya%20Atelier!%20I%20came%20across%20your%20website%20and%20I'd%20like%20to%20know%20more%20about%20your%20architecture%20%26%20interior%20design%20services." target="_blank" rel="noopener noreferrer" aria-label="Message us on WhatsApp">
+      <span class="circle-button__aura" aria-hidden="true"></span>
+      <span class="circle-button__rim" aria-hidden="true"></span>
+      <span class="circle-button__face" aria-hidden="true"></span>
+      <span class="circle-button__details" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></span>
+      <span class="circle-button__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 20.8l1.5-4.6A8.7 8.7 0 1 1 8 19.4l-4.8 1.4z"/><path d="M9.2 8.1c-.3.6-.3 1.5.3 2.7.8 1.6 2 2.8 3.6 3.6 1.2.6 2.2.6 2.8.2l.6-.8-1.9-1-.9.7c-.8-.3-1.9-1.3-2.4-2.3l.6-.9-1-1.9-.7.3z"/></svg></span>
+    </a>
+    </div>
     <button class="nav__menu" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
   </nav>
 
@@ -72,39 +80,30 @@
     </div>
       <div class="sstack">
         <div class="sitem"><article class="scard">
-          <span class="scard__n">(01)</span>
-          <div class="scard__body">
-            <h3 class="scard__t">Architecture</h3>
-            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
-            <p class="scard__d">Homes, shops and studios, designed from the first sketch to approved drawings. We begin with a site visit and a conversation about how you live and work, then shape a concept that fits the plot, the light and your budget.</p>
-          </div>
+          <div class="scard__text"><span class="scard__n">(01)</span><h3 class="scard__t">Architecture</h3><p class="scard__tag">Designed for a better tomorrow.</p><p class="scard__d">Homes, shops and studios, designed from the first sketch to approved drawings. We begin with a site visit and a conversation about how you live and work, then shape a concept that fits the plot, the light and your budget.</p><a class="scard__btn" href="#work">Explore Our Projects <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+          <div class="scard__media"><div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div></div>
         </article></div>
         <div class="sitem"><article class="scard">
-          <span class="scard__n">(02)</span>
-          <div class="scard__body">
-            <h3 class="scard__t">Interior Design</h3>
-            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
-            <p class="scard__d">Layouts, joinery, lighting and materials, resolved down to the last detail. We build the interior alongside the architecture so every room, finish and fixture feels like one idea.</p>
-          </div>
+          <div class="scard__text"><span class="scard__n">(02)</span><h3 class="scard__t">Interior Design</h3><p class="scard__tag">Rooms that feel like you.</p><p class="scard__d">Layouts, joinery, lighting and materials, resolved down to the last detail. We build the interior alongside the architecture so every room, finish and fixture feels like one idea.</p><a class="scard__btn" href="#work">Explore Our Projects <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+          <div class="scard__media"><div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div></div>
         </article></div>
         <div class="sitem"><article class="scard">
-          <span class="scard__n">(03)</span>
-          <div class="scard__body">
-            <h3 class="scard__t">Renovation</h3>
-            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
-            <p class="scard__d">Reworking existing spaces: strip back, reshape and rebuild with care for what stays. We open up plans, fix what does not work and bring older homes and shops up to how you live today.</p>
-          </div>
+          <div class="scard__text"><span class="scard__n">(03)</span><h3 class="scard__t">Renovation</h3><p class="scard__tag">Old walls, new life.</p><p class="scard__d">Reworking existing spaces: strip back, reshape and rebuild with care for what stays. We open up plans, fix what does not work and bring older homes and shops up to how you live today.</p><a class="scard__btn" href="#work">Explore Our Projects <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+          <div class="scard__media"><div class="scard__img cmp" role="group" aria-label="Before and after comparison of a renovation">
+              <!-- swap the two placeholders for <img src="..."> to use real photos -->
+              <div class="cmp__layer cmp__after"></div>
+              <div class="cmp__layer cmp__before"></div>
+              <b class="cmp__tag cmp__tag--b">Before</b><b class="cmp__tag cmp__tag--a">After</b>
+              <i class="cmp__line" aria-hidden="true"><em></em></i>
+              <input class="cmp__range" type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after" />
+            </div></div>
         </article></div>
         <div class="sitem"><article class="scard">
-          <span class="scard__n">(04)</span>
-          <div class="scard__body">
-            <h3 class="scard__t">Project Management</h3>
-            <div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div>
-            <p class="scard__d">Site supervision, vendors and timelines, so what is built matches what was drawn. We stay with the project through execution, styling and handover until it feels exactly right.</p>
-          </div>
+          <div class="scard__text"><span class="scard__n">(04)</span><h3 class="scard__t">Project Management</h3><p class="scard__tag">Built exactly as drawn.</p><p class="scard__d">Site supervision, vendors and timelines, so what is built matches what was drawn. We stay with the project through execution, styling and handover until it feels exactly right.</p><a class="scard__btn" href="#enquiry">Start Your Enquiry <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+          <div class="scard__media"><div class="scard__img" role="img" aria-label="Image placeholder"><span>(Image)</span></div></div>
         </article></div>
       </div>
-      <div class="services__foot"><a class="spill" href="#enquiry">Start your enquiry <i></i></a></div>
+      <div class="services__foot" aria-hidden="true"></div>
     </section>
 
     <!-- Desktop: pinned horizontal track. Mobile: stacked list (same markup, CSS switches). -->
@@ -116,7 +115,7 @@
       </div>
     </section>
 
-    <!-- placeholders, in page order: Process, Reviews, Enquiry -->
+    
     <section class="process" id="process" aria-label="Our process">
       <div class="process__glow" aria-hidden="true"></div>
       <div class="process__floor" aria-hidden="true"></div>
@@ -126,13 +125,47 @@
       <div class="process__caption"></div>
       <div class="process__nav"><a class="process__cta" href="#enquiry">Start your enquiry</a></div>
     </section>
-    <section class="after" id="reviews"><p>Reviews</p></section>
-    <section class="after" id="enquiry"><p>Enquiry</p></section>
+    <section id="reviews" aria-label="Client reviews"><!-- built by src/reviews.js --></section>
+    <section class="enq" id="enquiry" aria-label="Enquiry">
+      <div class="enq__in">
+        <h2 class="enq__title">
+          <span class="enq__line">Have a <em>space</em> in mind?</span>
+          <span class="enq__line">Let&rsquo;s <em>build</em> it.</span>
+        </h2>
+        <a class="enq__mail" href="https://wa.me/916385159722?text=Hi%20Kavya%20Atelier!%20I%20came%20across%20your%20website%20and%20I'd%20like%20to%20know%20more%20about%20your%20architecture%20%26%20interior%20design%20services." target="_blank" rel="noopener noreferrer"><svg class="enq__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.2 20.8l1.5-4.6A8.7 8.7 0 1 1 8 19.4l-4.8 1.4z"/><path d="M9.2 8.1c-.3.6-.3 1.5.3 2.7.8 1.6 2 2.8 3.6 3.6 1.2.6 2.2.6 2.8.2l.6-.8-1.9-1-.9.7c-.8-.3-1.9-1.3-2.4-2.3l.6-.9-1-1.9-.7.3z"/></svg><span>Chat on WhatsApp</span><i aria-hidden="true">&#8599;</i></a>
+</div>
+    </section>
+    <footer class="ftr" id="footer">
+      <div class="ftr__in">
+        <figure class="ftr__art"><img src="/footer-villa.jpg" alt="Architectural sketch of a modern villa with olive trees" loading="lazy" decoding="async" /></figure>
+        <div class="ftr__top">
+          <div class="ftr__brand">
+            <p class="ftr__tag">Architecture &amp; interior design, from the first sketch to the finished room.</p>
+            <a class="ftr__mail" href="mailto:kavya_atlier@gmail.com"><span data-t="kavya_atlier@gmail.com">kavya_atlier@gmail.com</span></a>
+          </div>
+          <nav class="ftr__col" aria-label="Footer navigation"><h3>Explore</h3>
+            <a href="#services"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0z"/><path d="M14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg><span data-t="Services">Services</span></a><a href="#work"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span data-t="Projects">Projects</span></a><a href="#process"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span data-t="Process">Process</span></a><a href="#reviews"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg><span data-t="Reviews">Reviews</span></a><a href="#enquiry"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 7.2 8.2 5.8 8.2-5.8"/></svg><span data-t="Enquiry">Enquiry</span></a></nav>
+          <div class="ftr__col"><h3>Studio</h3><p>Chennai, India</p><p>Mon &ndash; Sat, 10am &ndash; 6pm</p><a href="tel:+916385159722"><span data-t="+91 63851 59722">+91 63851 59722</span></a></div>
+          <nav class="ftr__col" aria-label="Social"><h3>Follow</h3><a href="https://wa.me/916385159722" target="_blank" rel="noopener noreferrer"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.2 20.8l1.5-4.6A8.7 8.7 0 1 1 8 19.4l-4.8 1.4z"/><path d="M9.2 8.1c-.3.6-.3 1.5.3 2.7.8 1.6 2 2.8 3.6 3.6 1.2.6 2.2.6 2.8.2l.6-.8-1.9-1-.9.7c-.8-.3-1.9-1.3-2.4-2.3l.6-.9-1-1.9-.7.3z"/></svg><span data-t="WhatsApp">WhatsApp</span></a><a href="https://www.instagram.com/kavya_atelier/" target="_blank" rel="noopener noreferrer"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.9"/><path d="M17.4 6.7h.01"/></svg><span data-t="Instagram">Instagram</span></a><a href="https://www.linkedin.com/company/kavya-atelier/" target="_blank" rel="noopener noreferrer"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.01M11.5 16v-5.5M11.5 13a2.5 2.5 0 0 1 5 0v3"/></svg><span data-t="LinkedIn">LinkedIn</span></a><a href="mailto:kavya_atlier@gmail.com"><svg class="ftr__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 7.2 8.2 5.8 8.2-5.8"/></svg><span data-t="Email">Email</span></a></nav>
+        </div>
+
+        <div class="ftr__scene">
+          
+          <div class="ftr__word" aria-label="Kavya Atelier"><span class="ftr__ch" aria-hidden="true"><b>K</b></span><span class="ftr__ch" aria-hidden="true"><b>a</b></span><span class="ftr__ch" aria-hidden="true"><b>v</b></span><span class="ftr__ch" aria-hidden="true"><b>y</b></span><span class="ftr__ch" aria-hidden="true"><b>a</b></span><span class="ftr__sp"></span><span class="ftr__ch" aria-hidden="true"><b>A</b></span><span class="ftr__ch" aria-hidden="true"><b>t</b></span><span class="ftr__ch" aria-hidden="true"><b>e</b></span><span class="ftr__ch" aria-hidden="true"><b>l</b></span><span class="ftr__ch" aria-hidden="true"><b>i</b></span><span class="ftr__ch" aria-hidden="true"><b>e</b></span><span class="ftr__ch" aria-hidden="true"><b>r</b></span></div>
+        </div>
+
+        <div class="ftr__bar">
+          <span>&copy; 2026 Kavya Atelier</span>
+          <span class="ftr__clock">Chennai, IN &mdash; <time id="ftrTime">--:--</time></span>
+          <span class="ftr__legal"></span>
+          <a class="ftr__top-btn" href="#hero" aria-label="Back to top"><i>&#8593;</i></a>
+        </div>
+      </div>
+    </footer>
   </main>
 
   <div class="fab">
     <button aria-label="Toggle grid" class="fab__btn" id="grid">⋯</button>
-    <button aria-label="Toggle theme" class="fab__btn" id="theme">☀</button>
   </div>
 
   <script type="module" src="/src/main.js"></script>

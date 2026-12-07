@@ -2,6 +2,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { initHeroBg } from './hero-bg.js';
+import { initCrest } from './crest-nav.js';
+import { initReviews } from './reviews.js';
+import { initFooter } from './footer.js';
 import logoSvgRaw from '../public/logo.svg?raw';
 import './style.css';
 
@@ -9,8 +12,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 // ---- Placeholder projects: replace names, colours, images, text ----
 const projects = [
-  { name: 'Fashion Wonder', year: '2025', category: 'Retail', type: 'Interior Design', img: '/img/fw-hero.svg', bg: '#3b1f2b', fg: '#f6e3d8', href: '/work/fashion-wonder.html' },
-  { name: 'Sage Studio',  year: '2025', category: 'Workspace',   type: 'Interior Design',  img: '/img/p2.svg', bg: '#eef3ef', fg: '#2f5a43' },
+  { name: 'Fashion Wonder', year: '2025', category: 'Retail', type: 'Interior Design', img: '/img/fw-hero.svg', bg: '#0b0b0b', fg: '#ffffff', href: '/work/fashion-wonder.html' },
+  { name: 'Sage Studio',  year: '2025', category: 'Workspace',   type: 'Interior Design',  img: '/img/p2.svg', bg: '#ffffff', fg: '#111111' },
 ];
 
 const arrow = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
@@ -180,6 +183,11 @@ if (skipIntro) {
   if (freeze !== null) introTl.pause(parseFloat(freeze));
 }
 
+// ---- Crest liquid navigation (desktop) ----
+initReviews({ lenis });
+initFooter();
+const crest = initCrest(document.getElementById('crest'));
+
 // ---- Navbar (dummy links) + mobile menu ----
 const burger = document.querySelector('.nav__menu');
 const menu = document.querySelector('.menu');
@@ -194,41 +202,14 @@ function setMenu(open) {
 burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
 menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"]').forEach((a) => {
+document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="#"]').forEach((a) => {
   a.addEventListener('click', (e) => {
     const id = a.getAttribute('href');
-    if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id); }
+    if (id === '#hero') { e.preventDefault(); lenis.scrollTo(0, { duration: 1.6 }); }   // hero is pinned, so its own offset is not a scroll target
+    else if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id); }
     else if (id === '#') e.preventDefault();
   });
 });
-
-// ---- Proximity dock: the nearer the cursor, the more a nav link grows, drops and springs ----
-if (!reduced && matchMedia('(hover: hover) and (min-width: 1024px)').matches) {
-  const REACH = 122, SPRING = 0.19, DAMP = 0.7, GROW_W = 17, GROW_H = 16, DROP = 3.5;
-  const items = [...document.querySelectorAll('.nav__links a')].map((el) => ({ el, p: 0, v: 0 }));
-  let mx = -9999, my = -9999, raf = 0;
-  const tick = () => {
-    raf = 0;
-    let busy = false;
-    for (const it of items) {
-      const r = it.el.getBoundingClientRect();
-      const d = Math.hypot(mx - (r.left + r.width / 2), my - (r.top + r.height / 2));
-      const target = Math.pow(Math.max(0, 1 - d / REACH), 1.6);
-      it.v = (it.v + (target - it.p) * SPRING) * DAMP;
-      it.p += it.v;
-      if (Math.abs(it.v) > 0.0008 || Math.abs(target - it.p) > 0.0008) busy = true;
-      const s = it.el.style;
-      s.setProperty('--w', (it.p * GROW_W).toFixed(2) + 'px');
-      s.setProperty('--h', (it.p * GROW_H).toFixed(2) + 'px');
-      s.setProperty('--y', (it.p * DROP).toFixed(2) + 'px');
-      s.setProperty('--p', Math.max(0, Math.min(1, it.p)).toFixed(3));
-    }
-    if (busy) raf = requestAnimationFrame(tick);
-  };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { mx = my = -9999; kick(); });
-}
 
 // ---- Process: Z-axis zig-zag depth carousel (see depth-gallery-prompt.md). A looping row of photos runs along
 // the depth axis, even items on the left and odd on the right. Page scroll (pinned section) moves the row toward the
@@ -372,6 +353,38 @@ if (!reduced && matchMedia('(hover: hover) and (min-width: 1024px)').matches) {
   });
 }
 
+// ---- Renovation before/after: the dividing line follows the pointer (or a finger/drag, or the keyboard) ----
+{
+  const cmp = document.querySelector('.cmp');
+  if (cmp) {
+    const range = cmp.querySelector('.cmp__range');
+    const state = { p: 50 };
+    const set = (p) => { state.p = Math.min(100, Math.max(0, p)); cmp.style.setProperty('--pos', state.p + '%'); range.value = String(Math.round(state.p)); };
+    const fromEvent = (e) => { const r = cmp.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
+    let dragging = false, tween = null;
+    const stop = () => { if (tween) { tween.kill(); tween = null; } };
+    cmp.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || dragging) { stop(); fromEvent(e); } });
+    cmp.addEventListener('pointerdown', (e) => { dragging = true; stop(); cmp.setPointerCapture(e.pointerId); fromEvent(e); });
+    cmp.addEventListener('pointerup', () => { dragging = false; });
+    cmp.addEventListener('pointercancel', () => { dragging = false; });
+    range.addEventListener('input', () => set(parseFloat(range.value)));
+    addEventListener('keydown', (e) => {
+      if (!cmp.matches(':hover') ) return;
+      if (e.key === 'ArrowLeft') set(state.p - 5); else if (e.key === 'ArrowRight') set(state.p + 5);
+    });
+    // a small sweep the first time it scrolls into view, so people see it is interactive
+    if (!reduced) {
+      ScrollTrigger.create({ trigger: cmp, start: 'top 75%', once: true, onEnter: () => {
+        tween = gsap.timeline({ onComplete: stop })
+          .to(state, { p: 82, duration: 0.9, ease: 'power2.inOut', onUpdate: () => set(state.p) })
+          .to(state, { p: 18, duration: 1.3, ease: 'power2.inOut', onUpdate: () => set(state.p) })
+          .to(state, { p: 50, duration: 0.8, ease: 'power2.inOut', onUpdate: () => set(state.p) });
+      } });
+    }
+    set(50);
+  }
+}
+
 // ---- Services: rows reveal as they enter ----
 if (!reduced) {
   gsap.utils.toArray('.services__intro, .spill').forEach((el) => {
@@ -387,7 +400,10 @@ if (!reduced) {
   gsap.from('.services__title span', { yPercent: 105, duration: 1.2, stagger: 0.1, ease: 'power4.out', scrollTrigger: { trigger: '.services__top', start: 'top 105%' } });
 }
 
-// ---- Navbar hides on scroll down, returns on scroll up ----
+// ---- Navbar hides on scroll down, returns on scroll up (or when the cursor moves near the top edge) ----
+addEventListener('pointermove', (e) => {
+  if (e.clientY <= 90 && nav.classList.contains('nav--hidden')) nav.classList.remove('nav--hidden');
+}, { passive: true });
 lenis.on('scroll', ({ scroll, direction }) => {
   if (document.documentElement.classList.contains('menu-open')) return;
   if (scroll < 80) nav.classList.remove('nav--hidden');
@@ -396,12 +412,24 @@ lenis.on('scroll', ({ scroll, direction }) => {
 });
 
 // ---- Navbar: highlight the link for the section in view (Home / Projects) ----
-const linkFor = (hash) => document.querySelector(`.nav__links a[href="${hash}"]`);
-const setActive = (hash) => document.querySelectorAll('.nav__links a').forEach((a) => {
-  a.toggleAttribute('aria-current', a.getAttribute('href') === hash);
-});
+const crestHashes = ['#hero', '#services', '#work', '#process', '#reviews', '#enquiry'];
+const setActive = (hash) => crest.sync(crestHashes.indexOf(hash));
 ScrollTrigger.create({ start: 0, end: () => innerHeight * 3.3 + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
 ScrollTrigger.create({ trigger: '.work', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#work') });
 ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#services') });
 ['process', 'reviews', 'enquiry'].forEach((id) =>
   ScrollTrigger.create({ trigger: '#' + id, start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#' + id) }));
+
+// ---- button arrows: slide down as the cursor gets close ----
+{
+  const btns = [...document.querySelectorAll('.scard__btn, .spill')];
+  const R = 150;
+  addEventListener('pointermove', (e) => {
+    btns.forEach((b) => {
+      const r = b.getBoundingClientRect();
+      const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      const p = Math.max(0, 1 - Math.hypot(dx, dy) / R);
+      b.style.setProperty('--near', (p * p * (3 - 2 * p)).toFixed(3));
+    });
+  }, { passive: true });
+}
