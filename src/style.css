@@ -744,3 +744,8 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .ftr__col a:hover .ftr__ic { stroke: var(--page); transform: scale(1.12) rotate(-6deg); }
 
 .enq__ic { flex: none; width: 24px; height: 24px; margin-right: -12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- KA logo: just the mark, no glass bubble ---------- */
+.nav .nav__logo, .dark .nav .nav__logo { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; width: auto; height: 48px; padding: 0 4px; }
+.nav .nav__logo img { height: 28px; transition: filter .3s; }
+.dark .nav:not(.on-hero) .nav__logo img { filter: invert(1); }
