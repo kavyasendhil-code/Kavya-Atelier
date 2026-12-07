@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         fashionWonder: resolve(__dirname, 'work/fashion-wonder.html'),
+        enquiry: resolve(__dirname, 'enquiry.html'),
       },
     },
   },

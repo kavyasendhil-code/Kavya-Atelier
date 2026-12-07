@@ -434,3 +434,8 @@ ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%'
     });
   }, { passive: true });
 }
+
+// the KA logo leaves with the navbar once the footer's big wordmark reaches the top of the screen
+const ftrEl = document.querySelector('.ftr');
+const logoCheck = () => nav.classList.toggle('logo-away', ftrEl.getBoundingClientRect().top < 90);
+lenis.on('scroll', logoCheck); addEventListener('scroll', logoCheck, { passive: true }); logoCheck();

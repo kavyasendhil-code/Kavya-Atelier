@@ -789,3 +789,63 @@ html.menu-open .nav { color: var(--ink); }
 .menu a span { position: relative; display: block; transition: transform .5s cubic-bezier(.22,.84,.3,1); }
 .menu a span::after { content: attr(data-t); position: absolute; left: 0; top: 100%; font-style: italic; color: #4e8d80; }
 .menu a:hover span, .menu a:active span, .menu a:focus-visible span { transform: translateY(-100%); }
+
+/* Enquiry section: primary pill opens the enquiry page, WhatsApp is a quiet text link */
+.enq__alt { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; text-decoration: none; color: inherit; opacity: .7; border-bottom: 1px solid transparent; transition: opacity .25s, border-color .25s; }
+.enq__alt:hover { opacity: 1; border-color: currentColor; }
+.enq__alt .enq__ic { margin: 0; width: 20px; height: 20px; }
+@media (max-width: 800px) { .enq__in { gap: 0; } .enq__alt { margin-top: 16px; } }
+
+/* Enquiry: two equal pills side by side — form for corporates, WhatsApp for everyone else */
+.enq__btns { display: flex; flex-wrap: wrap; gap: 16px; align-self: flex-start; }
+.enq__btns .enq__mail { align-self: auto; }
+.enq__mail--wa .enq__ic { margin-right: 0; }
+.enq__mail--wa i { background: var(--ink); }
+@media (max-width: 800px) { .enq__btns { flex-direction: column; align-items: flex-start; gap: 12px; } }
+
+/* no hairlines: between Enquiry and the footer, or above the footer bar */
+.ftr { border-top: 0; }
+.ftr__bar { border-top: 0; }
+
+/* the KA logo stays put; only the crest bar and the right-hand buttons slide away */
+.nav.nav--hidden { transform: none; }
+.ct-bar, .nav__right { transition: transform .5s cubic-bezier(.22,.84,.3,1), opacity .4s; }
+.nav.nav--hidden .ct-bar, .nav.nav--hidden .nav__right { transform: translateY(calc(-100% - 36px)); }
+html.menu-open .nav .ct-bar, html.menu-open .nav .nav__right { transform: none; }
+
+/* footer ghost word uses the real logo lettering (masked, so it stays the soft ghost grey) */
+.ftr__word { display: block; line-height: 0; margin-left: 0; }
+.ftr__logo { display: block; width: 100%; aspect-ratio: 1470 / 696; background: #ebebe8; -webkit-mask: url('/logo.svg') center / contain no-repeat; mask: url('/logo.svg') center / contain no-repeat; }
+/* over the footer the KA logo slides away with the rest of the navbar, so it doesn't sit on the big wordmark */
+.nav__logo { transition: transform .5s cubic-bezier(.22,.84,.3,1), opacity .4s; }
+.nav.logo-away .nav__logo { transform: translateY(calc(-100% - 36px)); }
+html.menu-open .nav .nav__logo { transform: none; }
+
+/* footer columns: use the room on wide screens (bigger type, icons and spacing) */
+@media (min-width: 1000px) {
+  .ftr__top { gap: clamp(48px, 5vw, 96px); padding-top: clamp(8px, 2vh, 32px); }
+  .ftr__tag { max-width: 20ch; font-size: clamp(30px, 3.2vw, 56px); line-height: 1.12; margin-bottom: 36px; }
+  .ftr__mail { font-size: clamp(15px, 1.25vw, 20px); }
+  .ftr__col { gap: clamp(14px, 1.5vw, 24px); font-size: clamp(16px, 1.4vw, 23px); }
+  .ftr__col h3 { font-size: clamp(12px, .95vw, 15px); margin-bottom: clamp(10px, 1.4vw, 22px); }
+  .ftr__ic { width: clamp(20px, 1.6vw, 28px); height: clamp(20px, 1.6vw, 28px); }
+  .ftr__col a:has(.ftr__ic) { gap: clamp(12px, 1.2vw, 18px); }
+  .ftr__scene { margin-top: clamp(56px, 10svh, 120px); }
+}
+
+/* phones: no big empty band after the reviews books, and room between the Enquiry headline and its buttons */
+@media (max-width: 800px) {
+  #reviews.reviews { min-height: 0; height: 540px; }
+  .enq__in { padding: 36px 0 48px; }
+  .enq__title { margin-bottom: 32px; }
+  .enq__btns { gap: 14px; }
+}
+
+/* dark mode: the footer follows the page (dark surface, light text, inverted sketch, quiet ghost logo) */
+.dark .ftr { --ink: #0b0b0b; --page: #f4f4f4; --night: #94c4b8; }
+.dark .ftr__logo { background: #1d1d1d; }
+.dark .ftr__art img { mix-blend-mode: screen; filter: invert(1) contrast(1.1) brightness(.95); }
+
+/* arrows are drawn (iOS turns the ↗ character into a blue emoji box); 1 cm between the two Enquiry buttons on phones */
+.enq__mail i svg { display: block; width: 16px; height: 16px; }
+@media (max-width: 800px) { .enq__btns { gap: 38px; } }

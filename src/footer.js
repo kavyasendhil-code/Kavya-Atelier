@@ -22,9 +22,8 @@ export function initFooter() {
   gsap.fromTo('.ftr__art img', { yPercent: 6, scale: 1.04 }, { yPercent: 0, scale: 1, ease: 'none',
     scrollTrigger: { trigger: '.ftr__art', start: 'top 92%', end: 'top 35%', scrub: 0.8 } });
 
-  gsap.set('.ftr__ch b', { yPercent: 115 });
-  gsap.to('.ftr__ch b', {
-    yPercent: 0, duration: 1.5, ease: 'power4.out', stagger: 0.07,
+  gsap.fromTo('.ftr__logo', { yPercent: 40, clipPath: 'inset(100% 0 0 0)' }, {
+    yPercent: 0, clipPath: 'inset(0% 0 0 0)', duration: 1.8, ease: 'power4.out',
     scrollTrigger: { trigger: '.ftr__word', start: 'top 92%', once: true },
   });
 
