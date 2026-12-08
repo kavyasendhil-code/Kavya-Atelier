@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         project: resolve(__dirname, 'project.html'),
+        work: resolve(__dirname, 'work.html'),
         enquiry: resolve(__dirname, 'enquiry.html'),
       },
     },

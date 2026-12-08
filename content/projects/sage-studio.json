@@ -6,12 +6,26 @@
   "category": "Workspace",
   "type": "Interior Design",
   "cardImage": "/img/p2.svg",
-  "cardBg": "#ffffff",
-  "cardFg": "#111111",
-  "coverImage": "",
-  "heading": "",
-  "summary": "",
-  "segment": "",
-  "niche": "",
-  "gallery": []
+  "heading": "Interior Design & Workspace",
+  "summary": "Sage Studio needed a workspace that feels calm enough to think in and open enough to collaborate in. The brief was simple: fewer walls, more light, and a place the team looks forward to walking into each morning.\n\nWe began by mapping how the team works through the day. The plan groups quiet desks along the windows and keeps one generous table at the centre for meetings. Soft sage tones, natural timber and warm lighting keep the space focused without feeling like an office.",
+  "segment": "Workspace & Offices",
+  "niche": "Creative Studios",
+  "gallery": [
+    "/img/p2.svg",
+    "/img/p3.svg",
+    "/img/p4.svg",
+    "/img/fw-5.svg"
+  ],
+  "siteImages": [
+    "/img/p2.svg",
+    "/img/p3.svg",
+    "/img/p4.svg",
+    "/img/fw-5.svg",
+    "/img/fw-6.svg"
+  ],
+  "reviewPhoto": "/reviews/cover-one.jpg",
+  "reviewQuote": "Our team walks in each morning and breathes out. The studio feels designed for the work we actually do, calm, open and full of light.\n\nThe process was clear from the first sketch to the last handover.",
+  "reviewName": "Meera Krishnan",
+  "reviewRole": "Founder of Sage Studio",
+  "videos": []
 }

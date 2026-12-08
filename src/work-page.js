@@ -12,11 +12,33 @@ const slug = new URLSearchParams(location.search).get('p');
 const project = projects.find((x) => x.slug === slug && x.hasPage);
 const root = document.getElementById('wp');
 
+
+// video link -> embeddable player (YouTube, Vimeo, or a direct .mp4/.webm file)
+function videoHtml(url) {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  let m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return `<div class="wp-video__frame"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" title="Process video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+  m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return `<div class="wp-video__frame"><iframe src="https://player.vimeo.com/video/${m[1]}" title="Process video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(u)) return `<div class="wp-video__frame"><video src="${esc(u)}" controls playsinline preload="metadata"></video></div>`;
+  return '';
+}
+
+// a picture entry may be a plain path or an {image} object
+const pic = (x) => (typeof x === 'string' ? x : x && x.image) || '';
+const dims = (src) => new Promise((res) => {
+  const i = new Image(); const t = setTimeout(() => res(1.5), 4000);
+  i.onload = () => { clearTimeout(t); res(i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1.5); };
+  i.onerror = () => { clearTimeout(t); res(1.5); }; i.src = src;
+});
+
 const back = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const next = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
+(async () => {
 if (!project) {
-  root.innerHTML = `<header class="wp-hero"><a class="wp-back" href="/#work">${back}<span>Go Back</span></a>
+  root.innerHTML = `<header class="wp-hero"><a class="wp-back" href="/work.html">${back}<span>Go Back</span></a>
     <h1 class="wp-title"><span class="wp-title__line"><span>NOT FOUND</span></span></h1></header>`;
 } else {
   document.title = `${project.title} — Kavya Atelier`;
@@ -24,16 +46,38 @@ if (!project) {
     `Hey! I saw the ${project.title} project on your website and I'd like to know more about it: the budget, timeline and how you worked on it. Could you share the details?`);
   const paras = String(project.summary).split(/\r?\n\s*\r?\n/).map((x) => `<p>${esc(x.trim())}</p>`).join('');
 
-  // consecutive "half" images sit side by side; "full" images span the page
-  const items = project.gallery || [];
+  // layout comes from each picture's shape: wide pictures run full width, tall or square ones sit two side by side
+  const shots = [].concat(project.gallery || []).map(pic).filter(Boolean);
+  const ratios = await Promise.all(shots.map(dims));
+  const fig = (src, ar) => `<figure class="wp-fig" style="--ar: ${ar}"><img src="${esc(src)}" alt="" /></figure>`;
   let gallery = '';
-  for (let i = 0; i < items.length; i++) {
-    const g = items[i];
-    const fig = (x, ar) => `<figure class="wp-fig" style="--ar: ${ar}"><img src="${esc(x.image)}" alt="" /></figure>`;
-    if (g.size === 'half' && items[i + 1] && items[i + 1].size === 'half') {
-      gallery += `<div class="wp-pair">${fig(g, '900 / 760')}${fig(items[i + 1], '900 / 760')}</div>`; i++;
-    } else gallery += fig(g, g.size === 'half' ? '900 / 760' : '1920 / 1100');
+  for (let i = 0; i < shots.length; i++) {
+    const wide = ratios[i] >= 1.25;
+    if (!wide && i + 1 < shots.length && ratios[i + 1] < 1.25) {
+      gallery += `<div class="wp-pair">${fig(shots[i], '900 / 760')}${fig(shots[i + 1], '900 / 760')}</div>`; i++;
+    } else gallery += fig(shots[i], Math.min(1.9, Math.max(1.33, ratios[i])).toFixed(3));
   }
+
+  // photos of the team at the site: an endless strip
+  const site = [].concat(project.siteImages || []).map(pic).filter(Boolean);
+  let strip = '';
+  if (site.length) {
+    let half = site.slice(); while (half.length < 6) half = half.concat(site);
+    const tiles = half.map((src) => `<figure class="wp-site__tile"><img src="${esc(src)}" alt="" loading="lazy" draggable="false" /></figure>`).join('');
+    strip = `<section class="wp-site"><h2 class="wp-h2">On site</h2><div class="wp-site__row"><div class="wp-site__track" style="--dur:${Math.max(30, half.length * 7)}s">${tiles}${tiles}</div></div></section>`;
+  }
+
+  // client review
+  const review = project.reviewQuote ? `<section class="wp-review"><div class="wp-review__card">
+      ${project.reviewPhoto ? `<figure class="wp-review__photo"><img src="${esc(project.reviewPhoto)}" alt="" loading="lazy" /></figure>` : ''}
+      <div class="wp-review__text"><h2 class="wp-label">WORDS FROM THE CLIENT</h2>
+        <blockquote>${String(project.reviewQuote).split(/\r?\n\s*\r?\n/).map((x) => `<p>${esc(x.trim())}</p>`).join('')}</blockquote>
+        <p class="wp-review__name">${esc(project.reviewName || '')}</p><p class="wp-review__role">${esc(project.reviewRole || '')}</p></div>
+    </div></section>` : '';
+
+  // process video
+  const vids = [...[].concat(project.videos || []).map((x) => (typeof x === 'string' ? x : x && x.url)), project.videoUrl].map(videoHtml).filter(Boolean);
+  const video = vids.length ? `<section class="wp-video"><h2 class="wp-h2">The process</h2>${vids.join('')}</section>` : '';
 
   const others = projects.filter((x) => x.slug !== project.slug).slice(0, 6);
   const related = others.length ? `<section class="wp-related">
@@ -47,9 +91,9 @@ if (!project) {
 
   root.innerHTML = `
     <header class="wp-hero">
-      <div class="wp-hero__media"><img src="${esc(project.coverImage)}" alt="${esc(project.title)}" /></div>
+      <div class="wp-hero__media"><img src="${esc(project.coverImage || project.cardImage)}" alt="${esc(project.title)}" /></div>
       <div class="wp-hero__shade"></div>
-      <a class="wp-back" href="/#work">${back}<span>Go Back</span></a>
+      <a class="wp-back" href="/work.html">${back}<span>Go Back</span></a>
       <h1 class="wp-title"><span class="wp-title__line"><span>${esc(project.title.toUpperCase())}</span></span></h1>
     </header>
     <section class="wp-summary">
@@ -64,6 +108,9 @@ if (!project) {
       </div>
     </section>
     <section class="wp-gallery">${gallery}</section>
+    ${strip}
+    ${review}
+    ${video}
     ${related}
     <div class="wp-rule"></div>`;
 }
@@ -114,3 +161,5 @@ if (row) document.querySelectorAll('.wp-arrow').forEach((b) => b.addEventListene
 }));
 // anchors that point at '#' do nothing
 document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+})();

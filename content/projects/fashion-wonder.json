@@ -6,37 +6,28 @@
   "category": "Retail",
   "type": "Interior Design",
   "cardImage": "/img/fw-hero.svg",
-  "cardBg": "#0b0b0b",
-  "cardFg": "#ffffff",
-  "coverImage": "/img/fw-hero.svg",
   "heading": "Interior Design & Retail",
   "summary": "Fashion Wonder wanted a boutique that feels less like a shop and more like a wardrobe you walk into. The brief was simple: let every piece be seen, and let every visitor take their time.\n\nWe began by mapping how people move through a store. The plan opens around a central rail, so the eye travels from the window to the fitting rooms in one soft curve. Warm blush plaster, plum accents and brass details frame the clothes without competing with them.",
   "segment": "Fashion & Retail",
   "niche": "Boutique Interiors",
   "gallery": [
-    {
-      "image": "/img/fw-1.svg",
-      "size": "full"
-    },
-    {
-      "image": "/img/fw-2.svg",
-      "size": "full"
-    },
-    {
-      "image": "/img/fw-3.svg",
-      "size": "half"
-    },
-    {
-      "image": "/img/fw-4.svg",
-      "size": "half"
-    },
-    {
-      "image": "/img/fw-5.svg",
-      "size": "full"
-    },
-    {
-      "image": "/img/fw-6.svg",
-      "size": "full"
-    }
-  ]
+    "/img/fw-1.svg",
+    "/img/fw-2.svg",
+    "/img/fw-3.svg",
+    "/img/fw-4.svg",
+    "/img/fw-5.svg",
+    "/img/fw-6.svg"
+  ],
+  "siteImages": [
+    "/img/fw-1.svg",
+    "/img/fw-2.svg",
+    "/img/fw-3.svg",
+    "/img/fw-4.svg",
+    "/img/fw-5.svg"
+  ],
+  "reviewPhoto": "/reviews/cover-one.jpg",
+  "reviewQuote": "We came in with a space and an idea. What we got back felt like a wardrobe you could walk into. The team understood our customers better than we expected, and every detail shows it.\n\nWorking with Kavya Atelier was one of the best decisions we made early on.",
+  "reviewName": "Anita Rao",
+  "reviewRole": "Founder of Fashion Wonder",
+  "videos": []
 }

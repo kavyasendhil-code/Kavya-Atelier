@@ -1,0 +1,28 @@
+/* "Our Work": every project in one grid, reached by Go Back from a project page */
+.ow { padding: 96px 32px 120px; }
+.ow-back { position: absolute; top: 22px; left: 32px; color: var(--ink); }
+.ow-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 72px; }
+.ow-title { font-weight: 400; font-size: clamp(64px, 14vw, 200px); line-height: .95; letter-spacing: -.03em; overflow: hidden; padding-bottom: .08em; }
+.ow-title span { display: block; }
+.ow-lead { font-size: clamp(16px, 1.6vw, 22px); line-height: 1.6; max-width: 26ch; padding-bottom: 18px; }
+.ow-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 56px; }
+.ow-pill { font: inherit; font-size: 16px; text-transform: uppercase; letter-spacing: .01em; padding: 16px 28px; border-radius: 9999px; border: 1px solid rgba(0,0,0,.28); background: none; color: var(--ink); cursor: pointer; transition: background .25s, color .25s; }
+.ow-pill sup { font-size: 11px; opacity: .6; }
+.ow-pill:hover { background: rgba(0,0,0,.06); }
+.ow-pill.is-on { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.ow-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 56px 24px; }
+.ow-tile[hidden] { display: none; }
+.ow-tile { display: block; }
+.ow-tile__img { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: #eee; }
+.ow-tile__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s cubic-bezier(.16, 1, .3, 1); }
+.ow-tile:hover .ow-tile__img img { transform: scale(1.05); }
+.ow-tile__meta { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 16px; }
+.ow-tile__meta h2 { font-size: clamp(22px, 2.4vw, 34px); font-weight: 500; text-transform: uppercase; letter-spacing: -.01em; }
+.ow-tile__meta span { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); white-space: nowrap; }
+@media (max-width: 900px) {
+  .ow { padding: 88px 16px 80px; }
+  .ow-back { left: 16px; }
+  .ow-head { flex-direction: column; align-items: flex-start; gap: 20px; margin-bottom: 40px; }
+  .ow-grid { grid-template-columns: 1fr; }
+  .ow-pill { padding: 12px 20px; font-size: 14px; }
+}

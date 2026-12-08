@@ -5,9 +5,259 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
   <title>Kavya Atelier — Manage projects</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* Kavya Atelier look for the admin */
+    :root { --ka-teal: #94C4B8; --ka-ink: #111; --ka-soft: #eef5f3; }
+    body, input, textarea, select, button { font-family: "Inter", system-ui, sans-serif !important; }
+    body { background: #f6f9f8 !important; color: var(--ka-ink); }
+    h1, h2, h3, [class*="CollectionTopRow"] h1 { font-family: "Fraunces", Georgia, serif !important; font-weight: 600; }
+    input[type="text"], textarea, select, [class*="react-select"] > div { border-radius: 12px !important; }
+    input[type="text"], textarea { font-size: 17px !important; padding: 14px 16px !important; }
+    textarea { line-height: 1.5; }
+    button { border-radius: 10px !important; }
+    /* section headings in the form */
+    .ka-sec { margin: 0; padding: 0; color: #5c6b67; font-size: 15px; line-height: 1.5; }
+    .ka-section { margin-top: 96px !important; padding-top: 44px; margin-bottom: 20px !important; border-top: 2px solid var(--ka-teal); }
+    .ka-section label { display: none !important; }
+    .ka-h { font-family: "Fraunces", Georgia, serif; font-size: 30px; font-weight: 600; line-height: 1.3; margin: 0 0 10px; color: var(--ka-ink); }
+    .ka-section + * { margin-top: 12px; }
+    [class*="ControlContainer"] { margin-top: 40px !important; }
+    [class*="ControlHint"] { margin-top: 14px !important; padding-bottom: 4px; }
+    .ka-photos { margin: 8px 0 18px; }
+    .ka-photos + p, .ka-photos ~ p { margin-top: 14px; }
+    .ka-padd { margin: 8px 0 12px; padding: 18px 30px; }
+    .ka-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .ka-pitem { position: relative; border-radius: 10px; overflow: hidden; background: #e9eeed; aspect-ratio: 4 / 3; }
+    .ka-pitem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ka-pbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px; padding: 6px; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+    .ka-pbtn { border: 0; background: #fff; color: #111; width: 30px; height: 30px; font-size: 13px; cursor: pointer; }
+    .ka-padd { display: inline-block; background: var(--ka-teal); color: #111; font-weight: 500; padding: 14px 22px; border-radius: 12px; cursor: pointer; }
+    .ka-vthumb { margin-top: 10px; width: 240px; border-radius: 10px; display: block; }
+
+    /* ---- Dashboard look (matches her quotation dashboard): sage sidebar, white cards, Inter ---- */
+    :root { --sb: #9fc4b8; --line: #e6e8e7; --sbw: 250px; }
+    body { background: #fff !important; }
+    h1, h2, h3, [class*="CollectionTopRow"] h1, [class*="CollectionTopHeading"], .ka-h { font-family: "Inter", system-ui, sans-serif !important; font-weight: 700 !important; letter-spacing: -.01em; }
+    /* left sidebar = the app header, turned on its side */
+    [class*="AppHeader-"], [class*="AppHeader"][class*="css-"]:not([class*="Content"]):not([class*="Nav"]):not([class*="Button"]):not([class*="Actions"]):not([class*="Quick"]) { }
+    header[class*="AppHeader"], div[class*="AppHeader"]:first-child { }
+    .ka-side { position: fixed; z-index: 120; left: 0; top: 0; bottom: 0; width: var(--sbw); background: var(--sb); display: flex; flex-direction: column; padding: 22px 12px; box-sizing: border-box; }
+    .ka-logo { font-family: "Fraunces", Georgia, serif; font-size: 27px; line-height: .95; letter-spacing: -.02em; padding: 4px 10px 26px; color: #111; }
+    .ka-logo span { display: block; margin-left: 14px; }
+    .ka-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: #1c2a27; text-decoration: none; font-weight: 500; font-size: 15px; margin-bottom: 6px; }
+    .ka-nav a.on { background: #fff; color: #111; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .ka-nav a:hover:not(.on) { background: rgba(255,255,255,.35); }
+    .ka-user { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.45); font-size: 13px; line-height: 1.25; }
+    .ka-user i { width: 36px; height: 36px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 600; }
+    .ka-user small { display: block; opacity: .7; font-size: 11px; letter-spacing: .04em; }
+    /* hide Decap's own top bar and collections card; content moves right of the sidebar */
+    [class*="AppHeader"][class*="css-"]:first-of-type { }
+    body.ka-dash header, body.ka-dash [class*="AppHeader"] { }
+    body.ka-dash #nc-root > div > div:first-child [class*="AppHeader"] { }
+    body.ka-dash [class*="AppMainContainer"] { margin-left: var(--sbw); min-width: 0; max-width: none !important; }
+    body.ka-dash [class*="AppHeader"]:not([class*="Content"]) { display: none !important; }
+    body.ka-dash [class*="SidebarContainer"] { display: none !important; }
+    body.ka-dash [class*="CollectionMain"] { padding-left: 0 !important; margin-left: 0 !important; width: 100% !important; }
+    body.ka-dash [class*="CollectionContainer"] { padding: 32px 40px !important; }
+    body.ka-dash [class*="CollectionTopContainer"] { box-shadow: none !important; border: 0 !important; padding: 0 !important; background: transparent !important; }
+    body.ka-dash [class*="CollectionTopHeading"] { font-size: 32px !important; }
+    body.ka-dash [class*="ListCard-card"], body.ka-dash [class*="ListCard"][class*="card"] { border: 1px solid var(--line) !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(0,0,0,.04) !important; margin-bottom: 12px !important; }
+    body.ka-dash [class*="ListCardTitle"] { font-family: "Inter", sans-serif !important; font-weight: 600 !important; font-size: 16px !important; }
+    body.ka-dash [class*="CollectionTopNewButton"], body.ka-dash [class*="Publish"] button, body.ka-dash [class*="ToolbarButton"][class*="primary"] { background: var(--sb) !important; color: #111 !important; border-radius: 10px !important; font-weight: 600 !important; }
+    body.ka-dash [class*="EditorToolbar"], body.ka-dash [class*="ToolbarContainer"] { left: var(--sbw) !important; }
+    body.ka-dash [class*="EditorContainer"] { left: var(--sbw) !important; width: auto !important; right: 0 !important; }
+    body.ka-dash [class*="ToolbarContainer"] { width: auto !important; right: 0 !important; }
+    body.ka-dash [class*="ListCard"] { width: 100% !important; max-width: 1100px !important; }
+    [class*="ControlContainer"] input[type="text"], [class*="ControlContainer"] textarea { border: 1px solid var(--line) !important; }
+    body.ka-dash [class*="CollectionTopContainer"], body.ka-dash [class*="CollectionControlsContainer"], body.ka-dash [class*="CardsGrid"] { width: 100% !important; max-width: 1100px !important; }
+    body.ka-dash [class*="CollectionTopRow"] { max-width: 1100px; }
+    .ka-user, .ka-user div { color: #111 !important; }
+    .ka-user small { color: #3b4a46 !important; opacity: 1 !important; }
+    body:not(:has([class*="AppMainContainer"])) .ka-side { display: none; }
+    @media (max-width: 800px) { .ka-side { position: static; width: auto; flex-direction: row; align-items: center; padding: 10px; } .ka-logo { padding: 0 12px 0 0; font-size: 20px; } .ka-user { display: none; } body.ka-dash [class*="AppMainContainer"], body.ka-dash [class*="EditorToolbar"] { margin-left: 0; left: 0 !important; } .ka-nav { display: flex; } }
+  </style>
 </head>
 <body>
   <!-- Decap CMS: the admin panel for adding and editing projects -->
-  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <script src="https://unpkg.com/decap-cms@~3.0.0/dist/decap-cms.js"></script>
+  <script>
+    var ce = h; // React.createElement
+
+    // sage sidebar (logo, links, user), like her quotation dashboard
+    (function () {
+      var side = document.createElement('aside'); side.className = 'ka-side';
+      side.innerHTML = '<div class="ka-logo">Kavya<span>Atelier</span></div>'
+        + '<nav class="ka-nav"><a href="#/collections/projects" id="kaP">Projects</a><a href="#/media" id="kaM">Media</a></nav>'
+        + '<div class="ka-user"><i>K</i><div>KAVYA<small>ADMIN</small></div></div>';
+      document.body.appendChild(side); document.body.classList.add('ka-dash');
+      function mark() { var h = location.hash; document.getElementById('kaP').classList.toggle('on', /collections|^$|^#\/?$/.test(h) || !/media/.test(h)); document.getElementById('kaM').classList.toggle('on', /media/.test(h)); }
+      window.addEventListener('hashchange', mark); mark();
+    })();
+
+
+    // "combo" field: pick one of the suggestions OR type your own
+    var ComboControl = createClass({
+      handleChange: function (e) { this.props.onChange(e.target.value); },
+      render: function () {
+        var opts = this.props.field.get('options');
+        var list = 'combo-' + this.props.forID;
+        return ce('div', null,
+          ce('input', { id: this.props.forID, className: this.props.classNameWrapper, type: 'text', list: list,
+            value: this.props.value || '', onChange: this.handleChange, placeholder: 'Pick from the list or type your own', autoComplete: 'off' }),
+          ce('datalist', { id: list }, opts ? opts.map(function (o) { return ce('option', { key: o, value: o }); }).toArray() : null));
+      }
+    });
+    CMS.registerWidget('combo', ComboControl);
+
+    // "section" field: a big heading with a short line of help, stores nothing
+    var SectionControl = createClass({
+      mark: function (el) {
+        if (!el || el.__ka) return; el.__ka = 1;
+        var w = el.closest('[class*="ControlContainer"]') || (el.parentElement && el.parentElement.parentElement);
+        if (w) w.classList.add('ka-section');
+      },
+      render: function () { return ce('h2', { className: 'ka-h', ref: this.mark }, this.props.field.get('label')); }
+    });
+    CMS.registerWidget('section', SectionControl);
+
+    // "videolink" field: a YouTube / Vimeo link that shows the video's thumbnail
+    function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/); return m && m[1]; }
+    var VideoControl = createClass({
+      getInitialState: function () { return { busy: false, error: '' }; },
+      handleChange: function (e) { this.props.onChange(e.target.value); },
+      upload: async function (e) {
+        var self = this, f = e.target.files && e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        if (f.size > 90 * 1024 * 1024) { self.setState({ error: 'This video is ' + Math.round(f.size / 1048576) + ' MB. Please use one under 90 MB, or upload it to YouTube and paste the link.' }); return; }
+        self.setState({ busy: true, error: '' });
+        try {
+          var asset = await self.props.onPersistMedia(f, { field: self.props.field });
+          self.props.onChange((asset && (asset.public_path || asset.path)) || ('/uploads/' + f.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w.\-]/g, '')));
+        } catch (err) { self.setState({ error: 'Could not add that video.' }); }
+        self.setState({ busy: false });
+      },
+      render: function () {
+        var v = String(this.props.value || ''), id = ytId(v), isFile = /^\/?uploads\/|\.(mp4|webm|mov)(\?|$)/i.test(v);
+        var src = ''; if (isFile) { try { src = String(this.props.getAsset(v, this.props.field) || ''); } catch (er) {} src = src || v; }
+        var note = !v ? null : isFile ? ce('video', { className: 'ka-vthumb', src: src, controls: true, preload: 'metadata', style: { maxWidth: '360px' } })
+          : id ? ce('img', { className: 'ka-vthumb', src: 'https://img.youtube.com/vi/' + id + '/mqdefault.jpg', alt: '' })
+          : /vimeo\.com\/\d+/.test(v) ? ce('p', { className: 'ka-sec' }, 'Vimeo link recognised.') : ce('p', { className: 'ka-sec', style: { color: '#b3261e' } }, 'This does not look like a video link or file.');
+        return ce('div', null,
+          ce('label', { className: 'ka-padd', style: { marginBottom: '12px' } },
+            ce('input', { type: 'file', accept: 'video/mp4,video/webm,video/quicktime', onChange: this.upload, style: { display: 'none' } }),
+            this.state.busy ? 'Adding video…' : (isFile ? 'Choose a different video from my computer' : '+ Add a video from my computer')),
+          ce('p', { className: 'ka-sec' }, 'or paste a YouTube / Vimeo link:'),
+          ce('input', { id: this.props.forID, className: this.props.classNameWrapper, type: 'text', value: v, onChange: this.handleChange, placeholder: 'https://www.youtube.com/watch?v=…' }),
+          this.state.error ? ce('p', { style: { color: '#b3261e' } }, this.state.error) : null, note);
+      }
+    });
+    CMS.registerWidget('videolink', VideoControl);
+
+
+
+    // "photos" field: add many pictures at once; they show as a grid you can reorder and remove from
+    function shrinkImg(file) {
+      return new Promise(function (resolve) {
+        if (file.type !== 'image/jpeg') return resolve(file);
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          var max = 2400;
+          if (img.naturalWidth <= max && file.size < 1500000) return resolve(file);
+          var k = Math.min(1, max / img.naturalWidth), c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { resolve(b && b.size < file.size ? new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.85);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
+    function slugName(name) { return name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w.\-]/g, ''); }
+    var PhotosControl = createClass({
+      getInitialState: function () { return { busy: 0, error: '' }; },
+      items: function () { var v = this.props.value; if (!v) return []; if (v.toJS) v = v.toJS(); return (Array.isArray(v) ? v : [v]).map(function (x) { return typeof x === 'string' ? x : (x && x.image) || ''; }).filter(Boolean); },
+      src: function (p) { var a = ''; try { a = String(this.props.getAsset(p, this.props.field) || ''); } catch (e) {} return a || p; },
+      set: function (arr) { this.props.onChange(arr); },
+      add: async function (e) {
+        var self = this, files = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
+        if (!files.length) return;
+        var list = self.items(); self.setState({ busy: files.length, error: '' });
+        for (var i = 0; i < files.length; i++) {
+          try {
+            var f = await shrinkImg(files[i]);
+            var asset = await self.props.onPersistMedia(f, { field: self.props.field });
+            var path = (asset && (asset.public_path || asset.path)) || ('/uploads/' + slugName(f.name));
+            list = list.concat([path]); self.set(list.slice());
+          } catch (err) { self.setState({ error: 'Could not add ' + files[i].name }); }
+          self.setState({ busy: files.length - i - 1 });
+        }
+      },
+      move: function (i, d) { var a = this.items(), j = i + d; if (j < 0 || j >= a.length) return; var t = a[i]; a[i] = a[j]; a[j] = t; this.set(a); },
+      del: function (i) { var a = this.items(); a.splice(i, 1); this.set(a); },
+      render: function () {
+        var self = this, a = this.items();
+        var btn = function (txt, fn, title) { return ce('button', { type: 'button', title: title, onClick: fn, className: 'ka-pbtn' }, txt); };
+        return ce('div', { className: 'ka-photos' },
+          ce('div', { className: 'ka-pgrid' }, a.map(function (p, i) {
+            return ce('div', { key: p + i, className: 'ka-pitem' },
+              ce('img', { src: self.src(p), alt: '' }),
+              ce('div', { className: 'ka-pbar' }, btn('◀', function () { self.move(i, -1); }, 'Move earlier'), btn('▶', function () { self.move(i, 1); }, 'Move later'), btn('✕', function () { self.del(i); }, 'Remove')));
+          })),
+          ce('label', { className: 'ka-padd' },
+            ce('input', { type: 'file', accept: 'image/*', multiple: true, onChange: this.add, style: { display: 'none' } }),
+            this.state.busy ? 'Adding… ' + this.state.busy + ' left' : (a.length ? '+ Add more pictures' : '+ Add pictures (select many at once)')),
+          this.state.error ? ce('p', { style: { color: '#b3261e' } }, this.state.error) : null,
+          a.length ? ce('p', { className: 'ka-sec' }, a.length + (a.length === 1 ? ' picture. ' : ' pictures. ') + 'Use ◀ ▶ to change the order.') : null);
+      }
+    });
+    CMS.registerWidget('photos', PhotosControl);
+
+    // preview: the project as it will look on the website
+    var ProjectPreview = createClass({
+      render: function () {
+        var e = this.props.entry, g = function (k) { return e.getIn(['data', k]); };
+        var A = function (p) { return p ? String(this.props.getAsset(p)) : ''; }.bind(this);
+        var list = function (k) { var v = e.getIn(['data', k]); if (!v) return []; v = v.toJS ? v.toJS() : v; return Array.isArray(v) ? v : [v]; };
+        var gal = list('gallery'), site = list('siteImages');
+        var para = String(g('summary') || '').split(/\n\s*\n/).filter(Boolean);
+        var img = function (src, i, extra) { return src ? ce('img', { key: i, src: A(src), className: extra || '' }) : null; };
+        return ce('div', { className: 'pv' },
+          ce('p', { className: 'pv-tag' }, 'Home page card'),
+          ce('div', { className: 'pv-card' },
+            img(g('cardImage'), 'c', 'pv-card-img'),
+            ce('div', { className: 'pv-card-foot' },
+              ce('div', { className: 'pv-meta' }, ce('span', null, g('year') || ''), ce('span', null, g('category') || ''), ce('span', null, g('type') || '')),
+              ce('h3', null, String(g('title') || 'Project name')))),
+          ce('p', { className: 'pv-tag' }, 'Project page'),
+          g('cardImage') ? ce('div', { className: 'pv-cover' }, img(g('cardImage'), 'cv'), ce('h2', null, String(g('title') || '').toUpperCase())) : null,
+          ce('h4', null, g('heading') || g('type') || ''),
+          para.map(function (t, i) { return ce('p', { key: i, className: 'pv-p' }, t); }),
+          gal.length ? ce('div', { className: 'pv-grid' }, gal.map(function (s, i) { return img(typeof s === 'string' ? s : s.image, i); })) : null,
+          site.length ? [ce('p', { key: 't', className: 'pv-tag' }, 'On site'), ce('div', { key: 's', className: 'pv-strip' }, site.map(function (s, i) { return img(typeof s === 'string' ? s : s.image, i); }))] : null,
+          g('reviewQuote') ? ce('div', { className: 'pv-review' },
+            g('reviewPhoto') ? img(g('reviewPhoto'), 'r') : null,
+            ce('div', null, ce('p', null, g('reviewQuote')), ce('b', null, g('reviewName') || ''), ce('small', null, g('reviewRole') || ''))) : null);
+      }
+    });
+    CMS.registerPreviewTemplate('projects', ProjectPreview);
+    CMS.registerPreviewStyle([
+      '.pv{font-family:Inter,system-ui,sans-serif;color:#111;padding:20px;background:#fff}',
+      '.pv-tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a8a;margin:28px 0 10px}',
+      '.pv-card{background:#f2f2f0;border-radius:8px;overflow:hidden}.pv-card-img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}',
+      '.pv-card-foot{padding:16px}.pv-meta{display:flex;justify-content:space-between;font-size:13px;text-transform:uppercase}',
+      '.pv-card-foot h3{font-size:34px;font-weight:500;text-transform:uppercase;margin:14px 0 0}',
+      '.pv-cover{position:relative;border-radius:8px;overflow:hidden}.pv-cover img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}',
+      '.pv-cover h2{position:absolute;left:16px;bottom:10px;margin:0;color:#fff;font-size:32px;font-weight:400}',
+      '.pv h4{font-size:20px;font-weight:500;margin:24px 0 8px}.pv-p{font-size:15px;line-height:1.6;margin:8px 0}',
+      '.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}.pv-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}',
+      '.pv-strip{display:flex;gap:8px;overflow:hidden}.pv-strip img{height:120px;border-radius:6px}',
+      '.pv-review{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:28px;background:#f6f6f3;border-radius:12px;overflow:hidden}',
+      '.pv-review img{width:100%;height:100%;object-fit:cover}.pv-review div{padding:20px}.pv-review p{font-size:15px;line-height:1.5}.pv-review b,.pv-review small{display:block}'
+    ].join(''), { raw: true });
+  </script>
 </body>
 </html>

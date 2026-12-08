@@ -5,8 +5,15 @@ backend:
   repo: kavyasendhil-code/Kavya-Atelier   # the repository after it is transferred to her; change if it moves again
   branch: main
 
+# Local editing: run `npx decap-server` next to `npm run dev` and /admin works on localhost without GitHub login.
+# Ignored on the live site.
+local_backend: true
+
 media_folder: public/uploads
 public_folder: /uploads
+
+editor:
+  preview: true
 
 collections:
   - name: projects
@@ -20,27 +27,34 @@ collections:
     identifier_field: title
     summary: "{{title}} · {{year}}"
     fields:
-      - { label: Project name, name: title, widget: string }
-      - { label: Show on website, name: published, widget: boolean, default: true, hint: "Switch off to hide the project without deleting it." }
-      - { label: Order on home page, name: order, widget: number, value_type: int, default: 10, hint: "1 shows first. Smaller numbers come first." }
-      - { label: Year, name: year, widget: string, default: "2025" }
-      - { label: Category, name: category, widget: string, hint: "Short, e.g. Retail, Residence, Workspace" }
-      - { label: Type of work, name: type, widget: string, default: Interior Design, hint: "e.g. Interior Design, Architecture" }
+      # ---------------- The basics ----------------
+      - { label: "The basics", name: _s1, widget: section, required: false, hint: "Name, kind of project and the main picture." }
+      - { label: "Project name", name: title, widget: string }
+      - { label: "Category", name: category, widget: combo, options: [Residence, Retail, Workspace, Hospitality, Landscape], default: Residence, hint: "Pick one, or click and type your own." }
+      - { label: "Type of work", name: type, widget: combo, options: [Interior Design, Architecture, Architecture & Interior Design], default: Interior Design, hint: "Pick one, or click and type your own." }
+      - { label: "Year", name: year, widget: string, default: "2025" }
+      - { label: "Project picture", name: cardImage, widget: image, hint: "One picture for the home page card and the big cover on the project page." }
+      - { label: "About the project", name: summary, widget: text, hint: "A few sentences. Leave a blank line between paragraphs." }
 
-      - { label: Home card image, name: cardImage, widget: image, hint: "The picture shown on the home page card." }
-      - { label: Card background colour, name: cardBg, widget: color, default: "#ffffff" }
-      - { label: Card text colour, name: cardFg, widget: color, default: "#111111" }
+      # ---------------- Pictures ----------------
+      - { label: "Pictures", name: _s2, widget: section, required: false, hint: "Add many pictures at once, then use the arrows to change their order." }
+      - { label: "More pictures of the project", name: gallery, widget: photos, hint: "Wide pictures fill the page, tall ones sit two side by side." }
+      - { label: "Photos of us working at the site", name: siteImages, widget: photos, hint: "These scroll across the page in an endless strip. Add at least 3." }
 
-      - { label: Project page cover image, name: coverImage, widget: image, required: false, hint: "Big image at the top of the project page. Leave empty (with no summary) to show only the home card." }
-      - { label: Heading under the cover, name: heading, widget: string, required: false, hint: "e.g. Interior Design & Retail" }
-      - { label: Project summary, name: summary, widget: text, required: false, hint: "Leave a blank line between paragraphs." }
-      - { label: Segment, name: segment, widget: string, required: false }
-      - { label: Niche, name: niche, widget: string, required: false }
-      - label: Gallery
-        name: gallery
-        widget: list
-        required: false
-        hint: "Add pictures in the order they should appear. Two 'half' pictures in a row sit side by side."
-        fields:
-          - { label: Image, name: image, widget: image }
-          - { label: Size, name: size, widget: select, options: [{ label: Full width, value: full }, { label: Half width, value: half }], default: full }
+      # ---------------- Client review ----------------
+      - { label: "Client review", name: _s3, widget: section, required: false, hint: "What the client said about working with us." }
+      - { label: "Client's photo", name: reviewPhoto, widget: image }
+      - { label: "Client's review", name: reviewQuote, widget: text }
+      - { label: "Client's name", name: reviewName, widget: string }
+      - { label: "Client's role", name: reviewRole, widget: string, hint: "e.g. Founder of Fashion Wonder" }
+
+      # ---------------- Video ----------------
+      - { label: "Video", name: _s4, widget: section, required: false, hint: "Optional. A video of how the project was made." }
+      - { label: "Process videos", label_singular: "video", name: videos, widget: list, required: false, field: { label: "Video", name: url, widget: videolink }, hint: "Add a video from your computer (MP4, under 90 MB) or paste a YouTube / Vimeo link. Click Add video for another." }
+
+      # ---------------- Options ----------------
+      - { label: "Options", name: _s5, widget: section, required: false }
+      - { label: "Show on website", name: published, widget: boolean, default: true, hint: "Switch off to hide the project without deleting it." }
+      - { label: "Heading under the cover (optional)", name: heading, widget: string, required: false, hint: "Leave empty to use the type of work." }
+      - { label: "Segment (optional)", name: segment, widget: string, required: false }
+      - { label: "Niche (optional)", name: niche, widget: string, required: false }
