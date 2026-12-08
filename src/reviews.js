@@ -1,231 +1,158 @@
 import gsap from 'gsap';
-import './reviews.css';
+import './reviews-rolls.css';
 
-// Placeholder client volumes — swap the copy for real testimonials.
+/* Reviews as rolled architectural drawing sheets. Tap a roll and it unrolls into a drawing sheet holding the review
+   (project photo, quote, name, title block). Pure CSS motion; this file only builds the markup and flips states. */
+
+// Placeholder client reviews: swap the copy for real testimonials.
 const volumes = [
-  {
-    key: 'one', accent: '#ececec', on: '#111111', initials: 'AR', photo: '', cover: '#ffffff', img: '/reviews/cover-one.jpg',
-    kicker: 'Client Review · I', title: 'Fashion<br>Wonder', subtitle: 'Reviewed by Anita &amp; Rahul S.', footer: 'Residential · Architecture',
-    project: 'The Courtyard House', client: 'Anita & Rahul S.', role: 'Homeowners',
-    quote: 'They listened before they drew a single line. Our home now moves with the day, and the courtyard is the one place we never want to leave.',
-  },
-  {
-    key: 'two', accent: '#ececec', on: '#111111', initials: 'MK', photo: '', cover: '#ffffff', img: '/reviews/cover-two.jpg',
-    kicker: 'Client Review · II', title: 'Studio<br>Residence', subtitle: 'Reviewed by Meera K.', footer: 'Interiors · Furniture · Light',
-    project: 'Studio Residence', client: 'Meera K.', role: 'Homeowner',
-    quote: 'Every material was chosen with intent. Guests notice the calm the moment they walk in.',
-  },
-  {
-    key: 'three', accent: '#ececec', on: '#111111', initials: 'VS', photo: '', cover: '#ffffff', img: '/reviews/cover-three.jpg',
-    kicker: 'Client Review · III', title: 'The Garden<br>Villa', subtitle: 'Reviewed by Vikram &amp; Sana D.', footer: 'Villa · Landscape · Craft',
-    project: 'The Garden Villa', client: 'Vikram & Sana D.', role: 'Homeowners',
-    quote: 'We asked for a villa that opens to the garden. The line between inside and out has quietly disappeared.',
-  },
+  { key: 'r0', sheet: '01', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+    title: 'The Hillside Retreat', client: 'Priya & Arjun M.', role: 'Homeowners', project: 'The Hillside Retreat', type: 'Residential · Landscape',
+    quote: 'Every room opens to the hill. We stopped noticing the walls and started noticing the view, exactly as they promised.' },
+  { key: 'r1', sheet: '02', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+    title: 'Fashion Wonder', client: 'Anita & Rahul S.', role: 'Homeowners', project: 'Fashion Wonder', type: 'Residential · Architecture',
+    quote: 'They listened before they drew a single line. Our home now moves with the day, and the courtyard is the one place we never want to leave.' },
+  { key: 'r2', sheet: '03', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+    title: 'The Terrace Home', client: 'Karthik R.', role: 'Homeowner', project: 'The Terrace Home', type: 'Residential · Interiors',
+    quote: 'Deadlines held, details sharp. Handing over the keys felt like receiving a finished piece of furniture, not a building site.' },
+  { key: 'r3', sheet: '04', roll: '/reviews/roll-two.png', sheet_img: '/reviews/sheet-two.png', photo: '/reviews/cover-two.jpg',
+    title: 'Studio Residence', client: 'Meera K.', role: 'Homeowner', project: 'Studio Residence', type: 'Interiors · Furniture · Light',
+    quote: 'Every material was chosen with intent. Guests notice the calm the moment they walk in.' },
+  { key: 'r4', sheet: '05', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+    title: 'The Garden Villa', client: 'Vikram & Sana D.', role: 'Homeowners', project: 'The Garden Villa', type: 'Villa · Landscape · Craft',
+    quote: 'We asked for a villa that opens to the garden. The line between inside and out has quietly disappeared.' },
+  { key: 'r5', sheet: '06', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+    title: 'The Loft Studio', client: 'Deepa N.', role: 'Founder', project: 'The Loft Studio', type: 'Commercial · Interiors',
+    quote: 'Our team walks in each morning and breathes out. The studio feels designed for the work we actually do.' },
+  { key: 'r6', sheet: '07', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+    title: 'The Courtyard Café', client: 'Suresh & Lakshmi P.', role: 'Owners', project: 'The Courtyard Café', type: 'Hospitality · Architecture',
+    quote: 'Customers photograph the ceiling before they order. That tells you everything about the care in this space.' },
 ];
 
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
 function markup() {
-  const petals = '<i></i><i></i><i></i><i></i><i></i>';
-  const books = volumes.map((v) => `
-    <button class="book-card" type="button" data-book="${v.key}" aria-label="Open review: ${v.name}"
-      style="--cover-color:${v.cover}; --cover:url('${v.img}');">
-      <span class="book" aria-hidden="true">
-        <span class="book-shadow"></span>
-        <span class="book-back"></span>
-        <span class="page-block"></span>
-        <span class="page-fan"><i></i><i></i><i></i><i></i></span>
-        <span class="front-cover">
-          <span class="cover-face">
-            <span class="cover-copy">
-            <span class="cover-kicker">${v.kicker}</span>
-            <span class="cover-title">${v.title}</span>
-            <span class="cover-subtitle">${v.subtitle}</span>
-            <span></span>
-            <span class="cover-footer">${v.footer}</span>
-          </span>
-          </span>
-          <span class="cover-inside" style="--accent:${v.accent}; --on:${v.on};">
-            <span class="ph-frame"><span class="ph-photo">${v.photo ? `<img src="${v.photo}" alt="${v.client}">` : `<b>${v.initials}</b>`}</span></span>
-          </span>
-        </span>
-        <span class="open-badge">Read</span>
-      </span>
+  const rolls = volumes.map((v, i) => `
+    <button class="rl-item" type="button" data-key="${v.key}" style="--o:${i - 3}" aria-label="Unroll review: ${esc(v.title)}">
+      <span class="rl-roll" aria-hidden="true"><img src="${v.roll}" alt="" loading="lazy" /></span>
     </button>`).join('');
 
   return `
-    <h2 class="hero-word" aria-hidden="true">Reviews</h2>
-    <div class="gallery" role="group" aria-label="Customer reviews">${books}</div>
+    <h2 class="rl-title">Reviews</h2>
+    <div class="rl-row" role="group" aria-label="Customer reviews">${rolls}</div>
 
-    <div class="detail-panel" id="rvPanel" aria-live="polite" aria-hidden="true" inert data-lenis-prevent>
-      <div class="detail-photo" id="rvPhoto" aria-hidden="true"></div>
-      <p class="detail-label" id="rvProject"></p>
-      <h3 class="detail-title">Words from client</h3>
-      <blockquote class="detail-quote" id="rvQuote"></blockquote>
-      <p class="detail-name" id="rvName"></p>
-      <p class="detail-role" id="rvRole"></p>
-      <div class="detail-actions">
-        <a class="pill language" href="#work">View our projects</a>
-        <a class="pill" href="#enquiry">Share your feedback</a>
+    <div class="rl-overlay" id="rlOverlay" aria-hidden="true" inert>
+      <div class="rl-veil"></div>
+      <button class="rl-close" id="rlClose" type="button" aria-label="Close review" tabindex="-1">&times;</button>
+      <div class="rl-stage" role="dialog" aria-modal="true" aria-label="Client review">
+        <div class="rl-rod rl-rod--l" aria-hidden="true"></div>
+        <div class="rl-clip">
+          <div class="rl-sheet" data-lenis-prevent>
+            <div class="rl-sheet-in" id="rlSheetIn">
+              <div class="rl-top"><span>Client reviews</span><span id="rlSheetNo">7 reviews</span></div>
+              <div class="rl-marq" id="rlMarq"><div class="rl-track" id="rlTrack"></div></div>
+              <div class="rl-bottom">
+                <span></span>
+                <span class="rl-links"><a class="rl-pill" href="#work">View our projects</a><a class="rl-pill rl-pill--dark" href="#enquiry">Share your feedback</a></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="rl-rod rl-rod--r" aria-hidden="true"></div>
       </div>
-    </div>
-
-    <button class="close-button" id="rvClose" type="button" aria-label="Close review" tabindex="-1">×</button>
-    <div class="toast" id="rvToast" role="status" aria-live="polite"></div>`;
+    </div>`;
 }
 
 export function initReviews({ lenis } = {}) {
   const root = document.getElementById('reviews');
   if (!root) return;
-  root.className = 'reviews';
-  root.dataset.mode = 'gallery';
+  root.className = 'rl';
   root.setAttribute('aria-label', 'Client reviews');
   root.innerHTML = markup();
 
   const $ = (s) => root.querySelector(s);
-  const cards = [...root.querySelectorAll('.book-card')];
-  const panel = $('#rvPanel'), closeBtn = $('#rvClose'), toast = $('#rvToast');
-  const photoBox = $('#rvPhoto');
-  const project = $('#rvProject'), quote = $('#rvQuote'), nameEl = $('#rvName'), role = $('#rvRole');
-  const videos = [...root.querySelectorAll('.cover-motion')];
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const items = [...root.querySelectorAll('.rl-item')];
+  const overlay = $('#rlOverlay'), closeBtn = $('#rlClose');
   const byKey = Object.fromEntries(volumes.map((v) => [v.key, v]));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const T = () => (reduced.matches ? 0 : 1250);
+  let current = null, hideTimer = 0;
 
-  let selected = null, inView = false, toastTimer = 0, frame = 0;
-  let px = 0, py = 0, cx = -10000, cy = -10000;
-
-  const showToast = (msg) => {
-    clearTimeout(toastTimer);
-    toast.textContent = msg;
-    toast.dataset.show = 'true';
-    toastTimer = setTimeout(() => { toast.dataset.show = 'false'; }, 1800);
-  };
-
-  // Cover videos load lazily, and only play while the section is on screen.
-  function syncVideos() {
-    videos.forEach((video) => {
-      const card = video.closest('.book-card');
-      const visible = root.dataset.mode === 'gallery' || card === selected;
-      const play = inView && visible && !reduced.matches && !document.hidden;
-      if (!play) { video.pause(); return; }
-      if (!video.src) {
-        video.src = video.dataset.src;
-        video.addEventListener('loadeddata', () => { video.dataset.ready = 'true'; }, { once: true });
-      }
-      video.play()?.catch(() => {});
-    });
+  // intro (same as the old books): rolls rise from the bottom edge, tilting upright, centre one first
+  const rolls = items.map((it) => it.querySelector('.rl-roll'));
+  if (reduced.matches) root.classList.add('rl-in');
+  else {
+    gsap.set(rolls, { '--rise': '90svh', '--rise-r': (i) => (i - 3) * 5 + 'deg' });
+    new IntersectionObserver(([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      root.classList.add('rl-in');
+      gsap.to(rolls, { '--rise': '0svh', '--rise-r': '0deg', duration: 3.2, ease: 'power3.out', stagger: { each: 0.4, from: 'center' } });
+    }, { threshold: 0.25 }).observe(root);
   }
 
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (!inView) closeBook(); syncVideos(); }, { threshold: 0.05 }).observe(root);
-  document.addEventListener('visibilitychange', syncVideos);
-  reduced.addEventListener?.('change', syncVideos);
+  function open(item) {
+    if (overlay.dataset.open === 'true') return;
+    const v = byKey[item.dataset.key];
+    if (!v) return;
+    current = item;
+    const start = volumes.indexOf(v);
+    const order = volumes.map((_, k) => volumes[(start + k) % volumes.length]);
+    const card = (r) => `<article class="rl-card"><figure><img src="${r.photo}" alt="" /></figure>
+      <p class="rl-kicker">${esc(r.project)}</p>
+      <blockquote>${esc(r.quote)}</blockquote>
+      <p class="rl-name">${esc(r.client)}</p><p class="rl-role">${esc(r.role)} · ${esc(r.type)}</p></article>`;
+    const html = order.map(card).join('');
+    $('#rlTrack').innerHTML = html + html;   // doubled so the loop is seamless
+    // one review fills the whole sheet, holds, then the next slides in; the doubled track makes the loop endless
+    const n = volumes.length, hold = 100 / n, move = hold * 0.2;
+    let kf = '';
+    for (let k = 0; k < n; k++) kf += `${(k * hold).toFixed(3)}%,${(k * hold + hold - move).toFixed(3)}%{transform:translateX(${(-k * 50 / n).toFixed(4)}%)}`;
+    kf += `100%{transform:translateX(-50%)}`;
+    let st = document.getElementById('rlKf');
+    if (!st) { st = document.createElement('style'); st.id = 'rlKf'; document.head.appendChild(st); }
+    st.textContent = `@keyframes rlStep{${kf}}`;
+    $('#rlTrack').style.setProperty('--dur', n * 4.2 + 's');
+    const tr = $('#rlTrack'); tr.style.animation = 'none'; void tr.offsetWidth; tr.style.animation = '';   // restart from the clicked review
+    $('#rlSheetNo').textContent = `${volumes.length} reviews`;
+    $('#rlSheetIn').style.setProperty('--drawing', `url(${v.sheet_img})`);
+    clearTimeout(hideTimer);
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.inert = false;
+    closeBtn.tabIndex = 0;
+    lenis?.stop();
+    overlay.dataset.show = 'true';
+    // two frames so the closed state paints first, then the roll runs
+    requestAnimationFrame(() => requestAnimationFrame(() => { overlay.dataset.open = 'true'; }));
+    setTimeout(() => closeBtn.focus({ preventScroll: true }), T() ? 500 : 0);
+  }
 
-  function parallax() {
-    frame = 0;
-    if (reduced.matches || !inView) return;
-    if (root.dataset.mode === 'detail' && selected) {
-      const b = selected.getBoundingClientRect();
-      const bx = b.left + b.width / 2, by = b.top + b.height / 2;
-      const inside = cx >= 0 && cx <= innerWidth && cy >= 0 && cy <= innerHeight;
-      const rx = cx < bx ? Math.max(bx, 1) : Math.max(innerWidth - bx, 1);
-      const ry = cy < by ? Math.max(by, 1) : Math.max(innerHeight - by, 1);
-      const vx = inside ? Math.max(-1, Math.min(1, (cx - bx) / rx)) : -5 / 16;
-      const vy = inside ? Math.max(-1, Math.min(1, (cy - by) / ry)) : 0;
-      selected.style.setProperty('--detail-yaw', `${vx * 5}deg`);
-      selected.style.setProperty('--detail-pitch', `${vy * -3}deg`);
+  function close() {
+    if (overlay.dataset.open !== 'true') return;
+    overlay.dataset.open = 'false';
+    closeBtn.tabIndex = -1;
+    hideTimer = setTimeout(() => {
+      overlay.dataset.show = 'false';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.inert = true;
+      lenis?.start();
+      current?.focus({ preventScroll: true });
+      current = null;
+    }, T() + 80);
+  }
+
+  items.forEach((it) => it.addEventListener('click', () => open(it)));
+  closeBtn.addEventListener('click', close);
+  $('.rl-veil').addEventListener('click', close);
+  overlay.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a) {
+      e.preventDefault();
+      close();
+      setTimeout(() => { if (lenis) lenis.scrollTo(a.getAttribute('href')); else document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' }); }, T() ? 350 : 0);
       return;
     }
-    if (root.dataset.mode !== 'gallery') return;
-    root.style.setProperty('--mx', `${px * 11}px`);
-    root.style.setProperty('--my', `${py * 8}px`);
-    cards.forEach((card, i) => {
-      const depth = i === 1 ? 1 : 0.58;
-      card.style.setProperty('--local-x', `${px * 15 * depth}px`);
-      card.style.setProperty('--local-y', `${py * 9 * depth}px`);
-    });
-  }
-
-  window.addEventListener('pointermove', (e) => {
-    px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5;
-    cx = e.clientX; cy = e.clientY;
-    if (inView && !frame) frame = requestAnimationFrame(parallax);
-  }, { passive: true });
-
-  function openBook(card) {
-    if (root.dataset.mode === 'detail') return;
-    const v = byKey[card.dataset.book];
-    if (!v) return;
-    selected = card;
-    card.style.setProperty('--detail-yaw', '-5deg');
-    card.style.setProperty('--detail-pitch', '0deg');
-    photoBox.innerHTML = v.photo ? `<img src="${v.photo}" alt="${v.client}">` : `<b>${v.initials}</b>`;   // phones: photo on top, review below
-    if (innerWidth <= 900) lenis?.stop();
-    project.textContent = v.project;
-    quote.textContent = v.quote;
-    // longer reviews step the type down so they always fit the page
-    const n = v.quote.length;
-    panel.style.setProperty('--qs', n > 260 ? .72 : n > 190 ? .84 : 1);
-    nameEl.textContent = v.client;
-    role.textContent = v.role;
-    cards.forEach((c) => { c.classList.toggle('selected', c === card); c.tabIndex = -1; });
-    root.dataset.mode = 'detail';
-    syncVideos();
-    panel.setAttribute('aria-hidden', 'false');
-    panel.inert = false;
-    closeBtn.tabIndex = 0;
-    setTimeout(() => closeBtn.focus({ preventScroll: true }), reduced.matches ? 0 : 700);
-  }
-
-  function closeBook() {
-    if (root.dataset.mode !== 'detail') return;
-    root.dataset.mode = 'gallery';
-    lenis?.start();
-    syncVideos();
-    panel.setAttribute('aria-hidden', 'true');
-    panel.inert = true;
-    closeBtn.tabIndex = -1;
-    const last = selected;
-    last?.style.setProperty('--detail-yaw', '-5deg');
-    last?.style.setProperty('--detail-pitch', '0deg');
-    setTimeout(() => {
-      cards.forEach((c) => { c.classList.remove('selected'); c.tabIndex = 0; });
-      selected = null;
-      last?.focus({ preventScroll: true });
-    }, reduced.matches ? 0 : 700);
-  }
-
-  // ---- intro: the books rise from the bottom edge, centre book first, then the sides ----
-  const heading = $('.hero-word');
-  if (!reduced.matches) {
-    cards.forEach((c, i) => {
-      c.classList.add('rv-rising');
-      gsap.set(c, { '--rise': '108svh', '--rise-r': (i - 1) * 6 + 'deg' });
-    });
-    gsap.set(heading, { opacity: 0 });
-    const introIO = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      introIO.disconnect();
-      gsap.to(heading, { opacity: 1, duration: 1.8, delay: 0.6, ease: 'power2.out' });
-      gsap.to(cards, {
-        '--rise': '0svh', '--rise-r': '0deg', duration: 3.4, ease: 'power3.out',
-        stagger: { each: 0.4, from: 'center' },
-        onComplete: () => cards.forEach((c) => c.classList.remove('rv-rising')),
-      });
-    }, { threshold: innerWidth <= 900 ? 0.06 : 0.3 });
-    introIO.observe(root);
-  }
-
-  cards.forEach((card) => {
-    card.addEventListener('click', () => openBook(card));
-    card.addEventListener('pointerenter', () => { card.dataset.hovered = 'true'; });
-    card.addEventListener('pointerleave', () => { card.dataset.hovered = 'false'; });
+    if (e.target === overlay || e.target.classList.contains('rl-stage')) close();
   });
-  closeBtn.addEventListener('click', closeBook);
-  // In-page pill links: close the book, then glide with the site's smooth scroller.
-  panel.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href^="#"]');
-    if (!a) return;
-    e.preventDefault();
-    closeBook();
-    if (lenis) lenis.scrollTo(a.getAttribute('href')); else document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBook(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 }

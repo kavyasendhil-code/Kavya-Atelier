@@ -107,18 +107,18 @@ if (!reduced) {
   const line = document.querySelector('.hero__word .line');
   heroEl.classList.add('portal-on');
   const pathD = /d="([^"]+)"/.exec(logoSvgRaw)[1];
+  // HERO-EXPERIMENT: "Kavya" slides in from the left, "Atelier" from the right (backup of the original: .backup/main.js.before-hero-slide)
+  const row = (id, clip, cls) => `<g clip-path="url(#${id})"><g class="${cls}"><path fill="#0a0a0a" fill-rule="evenodd" d="${pathD}"/></g></g>`;
   heroEl.insertAdjacentHTML('beforeend',
-    `<svg class="hero__ink" aria-hidden="true"><g><path fill="#0a0a0a" fill-rule="evenodd" d="${pathD}"/></g></svg>`);
-  const ink = heroEl.querySelector('.hero__ink g');
-  // the traced vector replaces the PNG from the start so the logo can draw itself: outline traces, then the ink fills in
-  const inkPath = ink.querySelector('path');
-  inkPath.setAttribute('pathLength', '1');
-  gsap.set(inkPath, { attr: { 'stroke-dasharray': 1, 'stroke-dashoffset': 1, stroke: '#0a0a0a', 'stroke-width': 2.2, 'fill-opacity': 0 } });
+    `<svg class="hero__ink" aria-hidden="true"><defs>
+       <clipPath id="hk"><rect x="-4000" y="-4000" width="9500" height="4372"/></clipPath>
+       <clipPath id="ha"><rect x="-4000" y="371" width="9500" height="4000"/></clipPath>
+     </defs><g>${row('hk', '', 'hk-slide')}${row('ha', '', 'ha-slide')}</g></svg>`);
+  const ink = heroEl.querySelector('.hero__ink > g');
   heroEl.classList.add('portal-ready');
   heroIn
-    .to(inkPath, { attr: { 'stroke-dashoffset': 0 }, duration: 2.6, ease: 'power2.inOut' }, 0.3)
-    .to(inkPath, { attr: { 'fill-opacity': 1 }, duration: 1.3, ease: 'power1.inOut' }, 2.0)
-    .to(inkPath, { attr: { 'stroke-width': 0 }, duration: 0.6, ease: 'none' }, 3.1);
+    .fromTo('.hk-slide', { x: -2400 }, { x: 0, duration: 2.1, ease: 'power4.out' }, 0.35)
+    .fromTo('.ha-slide', { x: 2400 }, { x: 0, duration: 2.1, ease: 'power4.out' }, 0.55);
 
   // the A's opening, measured on the logo (1470 x 696): inscribed circle centre and radius
   const HOLE = { x: 484, y: 606, r: 37.6, w: 1470, h: 696 };
@@ -130,7 +130,8 @@ if (!reduced) {
     const S = (Math.hypot(W, H) / 2 / (HOLE.r * k)) * 1.1;
     return { W, H, k, lx, ly, ox, oy, S };
   };
-  const HERO_TAIL = innerWidth < 768 ? 0.2 : 1;   // phones: barely any empty scroll after the zoom, so no big white gap above Services
+  const HERO_TAIL = 0.3;   // a short hold after the zoom; Services starts rising 0.4 screens before it ends, so the white page is not left empty
+  document.documentElement.style.setProperty('--hero-overlap', String(HERO_TAIL + 0.4));
   const prog = { p: 0 };
   const apply = () => {
     const g = geo(), p = prog.p;
@@ -415,7 +416,7 @@ lenis.on('scroll', ({ scroll, direction }) => {
 // ---- Navbar: highlight the link for the section in view (Home / Projects) ----
 const crestHashes = ['#hero', '#services', '#work', '#process', '#reviews', '#enquiry'];
 const setActive = (hash) => crest.sync(crestHashes.indexOf(hash));
-ScrollTrigger.create({ start: 0, end: () => innerHeight * (innerWidth < 768 ? 2.5 : 3.3) + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
+ScrollTrigger.create({ start: 0, end: () => innerHeight * 2.6 + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
 ScrollTrigger.create({ trigger: '.work', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#work') });
 ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#services') });
 ['process', 'reviews', 'enquiry'].forEach((id) =>
