@@ -7,7 +7,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        fashionWonder: resolve(__dirname, 'work/fashion-wonder.html'),
+        project: resolve(__dirname, 'project.html'),
         enquiry: resolve(__dirname, 'enquiry.html'),
       },
     },

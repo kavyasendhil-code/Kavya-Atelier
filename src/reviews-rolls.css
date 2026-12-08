@@ -260,3 +260,13 @@
 @media (max-width: 800px) { .rl-sheet-in, .rl-card { width: calc(94vw - 32px); } }
 .rl-sheet-in, .rl-card { width: calc(min(1000px, 94vw) - 28px); }
 @media (max-width: 800px) { .rl-sheet-in, .rl-card { width: calc(94vw - 24px); } }
+
+/* v11: the photo's pale background must never cover a neighbouring roll */
+.rl-roll img { -webkit-mask-image: linear-gradient(to right, transparent 16%, #000 34%, #000 66%, transparent 84%); mask-image: linear-gradient(to right, transparent 16%, #000 34%, #000 66%, transparent 84%); }
+.dark .rl-roll img { -webkit-mask-image: none; mask-image: none; }
+@media (max-width: 800px) {
+  .rl { padding: 70px 0 40px; }
+  .rl-row { --step: 10.4vw; --rw: 29vw; height: 62vw; margin-top: -4vw; }
+  .rl-item[style*="--o:0"] { --rw: 40vw; }
+  .rl-item { transform: translateX(calc(var(--o) * var(--step))) translateY(calc(var(--o) * var(--o) * 2.4vw)) rotate(calc(var(--o) * 8deg)) scale(calc(1 - max(var(--o), calc(var(--o) * -1)) * .06)) !important; }
+}

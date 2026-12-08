@@ -1,0 +1,46 @@
+# Decap CMS configuration. Visit /admin on the live site, log in with GitHub, and add or edit projects.
+# Every save is committed to the repository, which makes Netlify rebuild and publish the site.
+backend:
+  name: github
+  repo: kavyasendhil-code/Kavya-Atelier   # the repository after it is transferred to her; change if it moves again
+  branch: main
+
+media_folder: public/uploads
+public_folder: /uploads
+
+collections:
+  - name: projects
+    label: Projects
+    label_singular: Project
+    folder: content/projects
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}} · {{year}}"
+    fields:
+      - { label: Project name, name: title, widget: string }
+      - { label: Show on website, name: published, widget: boolean, default: true, hint: "Switch off to hide the project without deleting it." }
+      - { label: Order on home page, name: order, widget: number, value_type: int, default: 10, hint: "1 shows first. Smaller numbers come first." }
+      - { label: Year, name: year, widget: string, default: "2025" }
+      - { label: Category, name: category, widget: string, hint: "Short, e.g. Retail, Residence, Workspace" }
+      - { label: Type of work, name: type, widget: string, default: Interior Design, hint: "e.g. Interior Design, Architecture" }
+
+      - { label: Home card image, name: cardImage, widget: image, hint: "The picture shown on the home page card." }
+      - { label: Card background colour, name: cardBg, widget: color, default: "#ffffff" }
+      - { label: Card text colour, name: cardFg, widget: color, default: "#111111" }
+
+      - { label: Project page cover image, name: coverImage, widget: image, required: false, hint: "Big image at the top of the project page. Leave empty (with no summary) to show only the home card." }
+      - { label: Heading under the cover, name: heading, widget: string, required: false, hint: "e.g. Interior Design & Retail" }
+      - { label: Project summary, name: summary, widget: text, required: false, hint: "Leave a blank line between paragraphs." }
+      - { label: Segment, name: segment, widget: string, required: false }
+      - { label: Niche, name: niche, widget: string, required: false }
+      - label: Gallery
+        name: gallery
+        widget: list
+        required: false
+        hint: "Add pictures in the order they should appear. Two 'half' pictures in a row sit side by side."
+        fields:
+          - { label: Image, name: image, widget: image }
+          - { label: Size, name: size, widget: select, options: [{ label: Full width, value: full }, { label: Half width, value: half }], default: full }

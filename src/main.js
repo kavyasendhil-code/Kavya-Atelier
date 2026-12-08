@@ -5,16 +5,11 @@ import { initHeroBg } from './hero-bg.js';
 import { initCrest } from './crest-nav.js';
 import { initReviews } from './reviews.js';
 import { initFooter } from './footer.js';
+import { projects } from './projects.js';
 import logoSvgRaw from '../public/logo.svg?raw';
 import './style.css';
 
 gsap.registerPlugin(ScrollTrigger);
-
-// ---- Placeholder projects: replace names, colours, images, text ----
-const projects = [
-  { name: 'Fashion Wonder', year: '2025', category: 'Retail', type: 'Interior Design', img: '/img/fw-hero.svg', bg: '#0b0b0b', fg: '#ffffff', href: '/work/fashion-wonder.html' },
-  { name: 'Sage Studio',  year: '2025', category: 'Workspace',   type: 'Interior Design',  img: '/img/p2.svg', bg: '#ffffff', fg: '#111111' },
-];
 
 const arrow = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>`;
 
@@ -24,11 +19,11 @@ const end = document.querySelector('.work__end');
 projects.forEach((p) => {
   const card = document.createElement('article');
   card.className = 'card';
-  card.style.setProperty('--bg', p.bg);
-  card.style.setProperty('--fg', p.fg);
+  card.style.setProperty('--bg', p.cardBg || '#ffffff');
+  card.style.setProperty('--fg', p.cardFg || '#111111');
   card.innerHTML = `
-    <a class="card__link" href="${p.href || '#'}" aria-label="${p.name}">
-      <div class="card__img"><img src="${p.img}" alt="" draggable="false" /></div>
+    <a class="card__link" href="${p.href}" aria-label="${p.name}">
+      <div class="card__img"><img src="${p.cardImage}" alt="" draggable="false" /></div>
       <div class="card__foot">
         <div class="card__meta">
           <span class="pill">${p.year}</span>
