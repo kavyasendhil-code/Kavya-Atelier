@@ -159,3 +159,13 @@ a { color: inherit; }
 .eq-lbl i { position: relative; display: block; font-style: normal; font: 400 12px/27px var(--font); letter-spacing: .18em; text-transform: uppercase; opacity: .6; transition: transform .45s cubic-bezier(.22,.84,.3,1); }
 .eq-lbl i::after { content: attr(data-t); position: absolute; left: 0; top: 100%; font-style: italic; color: var(--teal); opacity: 1; }
 .eq-contact a:hover .eq-lbl i { transform: translateY(-100%); opacity: 1; }
+
+.eq-mode { display: inline-flex; padding: 5px; margin-bottom: 36px; border: 1px solid var(--line); border-radius: 999px; gap: 4px; }
+.eq-mode button { font: 500 14px var(--font); padding: 11px 22px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; transition: background .25s, color .25s; }
+.eq-mode button.on { background: var(--ink); color: #fff; }
+.eq-form [hidden] { display: none !important; }
+
+.eq-hp { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+.eq-other { margin-top: 22px; display: block; }
+.eq-other[hidden] { display: none !important; }
+.eq-form .eq-note.ok { color: var(--ink) !important; font-size: 22px !important; line-height: 1.5 !important; padding: 24px 0; }
