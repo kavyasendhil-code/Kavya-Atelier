@@ -270,3 +270,14 @@
   .rl-item[style*="--o:0"] { --rw: 40vw; }
   .rl-item { transform: translateX(calc(var(--o) * var(--step))) translateY(calc(var(--o) * var(--o) * 2.4vw)) rotate(calc(var(--o) * 8deg)) scale(calc(1 - max(var(--o), calc(var(--o) * -1)) * .06)) !important; }
 }
+
+/* v12 (desktop): bigger rolls, packed closer together */
+@media (min-width: 801px) {
+  .rl-row { --step: min(118px, 8.4vw); --rw: min(350px, 25vw); height: clamp(580px, 66vw, 900px); }
+  .rl-item[style*="--o:0"] { --rw: min(450px, 31vw); }
+}
+
+/* v13: dark mode uses roll pictures with a transparent background, so no white box shows on black */
+.rl-roll img.rl-img-d { display: none; }
+.dark .rl-roll img.rl-img-l { display: none; }
+.dark .rl-roll img.rl-img-d { display: block; border-radius: 0; filter: none; -webkit-mask-image: none; mask-image: none; }

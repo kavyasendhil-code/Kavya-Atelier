@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,6 +8,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,0..100,0..1;1,9..144,300..700,0..100,0..1&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
+  <!-- decide before the first paint whether the yellow KA intro may show: only on a direct visit or a reload -->
+  <style>html.skip-intro .intro { display: none !important; }</style>
+  <script>
+    (function () {
+      try {
+        var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+        var fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin;
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (nav !== 'reload' && (nav === 'back_forward' || fromSite) || /[?&]skip(=|&|$)/.test(location.search) || reduced) {
+          document.documentElement.classList.add('skip-intro');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">

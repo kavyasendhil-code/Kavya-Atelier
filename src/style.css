@@ -42,7 +42,7 @@ img { display: block; }
 .card { color: var(--fg); background: var(--bg); }
 .card__link { display: block; height: 100%; }
 .card__img { aspect-ratio: 16 / 10; overflow: hidden; }
-.card__img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; filter: grayscale(1) contrast(1.05); }
+.card__img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .card__foot { position: relative; padding: 20px; min-height: 200px; }
 .card__meta { display: flex; justify-content: space-between; align-items: center; font-size: 16px; text-transform: uppercase; }
 .pill { border: 1px solid var(--fg); padding: 2px 14px; line-height: 24px; }
@@ -70,8 +70,8 @@ img { display: block; }
 .fab__btn { width: 40px; height: 40px; border-radius: 9999px; border: 0; background: color-mix(in oklab, var(--ink) 10%, var(--page)); color: var(--ink); cursor: pointer; font-size: 16px; }
 
 /* ---------- desktop: pinned horizontal track ---------- */
-@media (min-width: 1024px) {
-  .work { height: 100vh; overflow: hidden; }
+@media (min-width: 0px) {
+  .work { height: 100vh; height: 100svh; overflow: hidden; }
   .work__track { flex-direction: row; flex-wrap: nowrap; height: 100vh; width: max-content; will-change: transform; }
   .work__gutter { display: block; flex: 0 0 135px; }
   .work__intro { flex: 0 0 100vw; height: 50vh; align-self: flex-start; margin-top: 53px; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
@@ -83,6 +83,19 @@ img { display: block; }
   .card__name { font-size: 96px; margin-top: 23px; }
   .work__end { flex: 0 0 100vw; height: 100vh; display: grid; place-items: center; padding: 0; }
   .more--big { font-size: 64px; margin: 0; }
+}
+
+/* ---------- phone: same pinned sideways scroll, sized for a narrow screen ---------- */
+@media (max-width: 1023px) {
+  .work, .work__track, .card, .work__end { height: 100svh; }
+  .work__gutter { flex-basis: 0; }
+  .work__intro { margin-top: 56px; height: 55svh; padding: 0 20px; }
+  .work__intro h2 { font-size: clamp(56px, 18vw, 128px); }
+  .card__img { height: 68%; }
+  .card__foot { height: 32%; padding: 16px 20px; }
+  .card__name { font-size: clamp(38px, 12vw, 96px); margin-top: 12px; height: auto; max-height: 2.2em; line-height: 1.05; overflow: hidden; padding-right: 72px; }
+  .card__name::after { display: none; }
+  .card__meta { font-size: 13px; }
 }
 
 /* ---------- hero ---------- */
@@ -408,7 +421,9 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .dark .sstack { background: #262626; --card: #0b0b0b; --cardink: #f4f4f4; }
 .sitem { position: sticky; top: 0; height: 100vh; padding: 0 clamp(8px, 1vw, 14px); display: flex; align-items: center; perspective: 1400px; }
 .sitem:first-child { padding-top: 0; }
-.scard { width: 100%; height: 92vh; background: var(--card); color: var(--cardink); display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; padding: clamp(18px, 2.4vw, 36px) clamp(16px, 2vw, 28px); transform-origin: 50% 0; will-change: transform, filter; overflow: hidden; }
+.scard { width: 100%; height: 92vh; background: var(--card); color: var(--cardink); display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; padding: clamp(18px, 2.4vw, 36px) clamp(16px, 2vw, 28px); transform-origin: 50% 0; will-change: transform, filter; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; outline: 1px solid transparent; }
+.sitem { transform-style: flat; isolation: isolate; }
+.sitem:nth-of-type(1) { z-index: 1; } .sitem:nth-of-type(2) { z-index: 2; } .sitem:nth-of-type(3) { z-index: 3; } .sitem:nth-of-type(4) { z-index: 4; } .sitem:nth-of-type(5) { z-index: 5; } .sitem:nth-of-type(6) { z-index: 6; }
 .scard__n { font: 400 clamp(52px, 6.6vw, 112px)/.86 var(--font); letter-spacing: -.055em; }
 .scard__body { display: flex; flex-direction: column; gap: clamp(16px, 2.4vh, 28px); max-width: 640px; min-height: 0; }
 .scard__t { margin: 0; font: 400 clamp(32px, 4.2vw, 64px)/.95 var(--font); letter-spacing: -.03em; text-transform: uppercase; }

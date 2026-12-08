@@ -34,7 +34,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function markup() {
   const rolls = volumes.map((v, i) => `
     <button class="rl-item" type="button" data-key="${v.key}" style="--o:${i - 3}" aria-label="Unroll review: ${esc(v.title)}">
-      <span class="rl-roll" aria-hidden="true"><img src="${v.roll}" alt="" loading="lazy" /></span>
+      <span class="rl-roll" aria-hidden="true"><img class="rl-img-l" src="${v.roll}" alt="" loading="lazy" /><img class="rl-img-d" src="${v.roll.replace('.png', '-dark.png')}" alt="" loading="lazy" /></span>
     </button>`).join('');
 
   return `

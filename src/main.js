@@ -19,10 +19,10 @@ const end = document.querySelector('.work__end');
 projects.forEach((p) => {
   const card = document.createElement('article');
   card.className = 'card';
-  card.style.setProperty('--bg', p.cardBg || '#ffffff');
-  card.style.setProperty('--fg', p.cardFg || '#111111');
+  card.style.setProperty('--bg', '#ffffff');
+  card.style.setProperty('--fg', '#111111');
   card.innerHTML = `
-    <a class="card__link" href="${p.href}" aria-label="${p.name}">
+    <a class="card__link" href="${p.href}" aria-label="${p.title}">
       <div class="card__img"><img src="${p.cardImage}" alt="" draggable="false" /></div>
       <div class="card__foot">
         <div class="card__meta">
@@ -30,25 +30,46 @@ projects.forEach((p) => {
           <span class="meta-c">${p.category}</span>
           <span class="meta-r">${p.type}</span>
         </div>
-        <h3 class="card__name" data-text="${p.name}"><span>${p.name}</span></h3>
+        <h3 class="card__name" data-text="${p.title}"><span>${p.title}</span></h3>
         <span class="arrow">${arrow}</span>
       </div>
     </a>`;
   track.insertBefore(card, end);
+
+  // the card takes its colour from the picture itself: average colour as the background, black or white text on top
+  const probe = new Image();
+  probe.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const g = c.getContext('2d'); g.drawImage(probe, 0, 0, 16, 16);
+      const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gr = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255;   // see-through parts count as light grey, not black
+        r += d[i] * a + 238 * (1 - a); gr += d[i + 1] * a + 238 * (1 - a); b += d[i + 2] * a + 238 * (1 - a); }
+      const n = d.length / 4; r = Math.round(r / n); gr = Math.round(gr / n); b = Math.round(b / n);
+      card.style.setProperty('--bg', `rgb(${r}, ${gr}, ${b})`);
+      card.style.setProperty('--fg', (0.299 * r + 0.587 * gr + 0.114 * b) > 150 ? '#111111' : '#ffffff');
+    } catch (e) { /* keep the white default */ }
+  };
+  probe.src = p.cardImage;
 });
 
 // ---- Smooth scroll ----
 const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });   // softer, longer glide
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const skipIntro = new URLSearchParams(location.search).has('skip') || reduced;
+// The yellow intro plays only when someone opens the address directly or reloads the page.
+// Arriving from another page of this site (Home / Go Back links) or with the browser's back button skips it.
+const navType = (performance.getEntriesByType('navigation')[0] || {}).type;
+const fromThisSite = !!document.referrer && new URL(document.referrer).origin === location.origin;
+const cameBack = navType !== 'reload' && (navType === 'back_forward' || fromThisSite);
+const skipIntro = new URLSearchParams(location.search).has('skip') || reduced || cameBack;
 if (!skipIntro) { lenis.stop(); document.documentElement.classList.add('intro-lock'); }
 lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 
-// ---- Pinned horizontal scroll (desktop only), 1:1 linear ----
+// ---- Pinned horizontal scroll (desktop and phone), 1:1 linear ----
 ScrollTrigger.matchMedia({
-  '(min-width: 1024px)': () => {
+  'all': () => {
     const dist = () => track.scrollWidth - window.innerWidth;
     gsap.to(track, {
       x: () => -dist(),
@@ -103,12 +124,15 @@ if (!reduced) {
   heroEl.classList.add('portal-on');
   const pathD = /d="([^"]+)"/.exec(logoSvgRaw)[1];
   // HERO-EXPERIMENT: "Kavya" slides in from the left, "Atelier" from the right (backup of the original: .backup/main.js.before-hero-slide)
-  const row = (id, clip, cls) => `<g clip-path="url(#${id})"><g class="${cls}"><path fill="#0a0a0a" fill-rule="evenodd" d="${pathD}"/></g></g>`;
+  // The y of "Kavya" hangs below the line that splits the two words, so it is drawn whole with Kavya (outline #3 of the logo)
+  const subs = pathD.split(/(?=M)/).filter(Boolean);
+  const yD = subs[3], restD = subs.filter((_, i) => i !== 3).join('');
+  const row = (id, cls, d) => `<g clip-path="url(#${id})"><g class="${cls}"><path fill="#0a0a0a" fill-rule="evenodd" d="${d}"/></g></g>`;
   heroEl.insertAdjacentHTML('beforeend',
     `<svg class="hero__ink" aria-hidden="true"><defs>
        <clipPath id="hk"><rect x="-4000" y="-4000" width="9500" height="4372"/></clipPath>
        <clipPath id="ha"><rect x="-4000" y="371" width="9500" height="4000"/></clipPath>
-     </defs><g>${row('hk', '', 'hk-slide')}${row('ha', '', 'ha-slide')}</g></svg>`);
+     </defs><g>${row('hk', 'hk-slide', restD)}<g class="hk-slide"><path fill="#0a0a0a" fill-rule="evenodd" d="${yD}"/></g>${row('ha', 'ha-slide', restD)}</g></svg>`);
   const ink = heroEl.querySelector('.hero__ink > g');
   heroEl.classList.add('portal-ready');
   heroIn
