@@ -14,7 +14,7 @@
     "lenis": "^1.1.13"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "vite": "^7.3.8"
   }
 }
