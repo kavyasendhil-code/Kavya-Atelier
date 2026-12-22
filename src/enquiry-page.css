@@ -169,3 +169,44 @@ a { color: inherit; }
 .eq-other { margin-top: 22px; display: block; }
 .eq-other[hidden] { display: none !important; }
 .eq-form .eq-note.ok { color: var(--ink) !important; font-size: 22px !important; line-height: 1.5 !important; padding: 24px 0; }
+
+/* Send button: side swap - the label slides out to the left while an arrow slides in from the right */
+.eq-sw { display: inline-grid; overflow: hidden; vertical-align: middle; }
+.eq-sw > span { grid-area: 1 / 1; text-align: center; transition: transform .5s cubic-bezier(.22,.84,.3,1), opacity .35s; }
+.eq-sw__b { transform: translateX(130%); font-size: 1.4em; line-height: 1; }
+.eq-btn--wa:not(.off):hover .eq-sw__a { transform: translateX(-130%); opacity: 0; }
+.eq-btn--wa:not(.off):hover .eq-sw__b { transform: translateX(0); }
+.eq-btn--wa:active { transform: scale(.97); }
+
+/* loading state on the send button */
+.eq-btn--wa.is-sending { pointer-events: none; opacity: .85; }
+.eq-btn--wa.is-sending .eq-sw__a::after { content: ''; display: inline-block; width: 14px; height: 14px; margin-left: 10px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: eqSpin .7s linear infinite; }
+@keyframes eqSpin { to { transform: rotate(360deg); } }
+/* useful feedback: the thank-you message rises in */
+.eq-form .eq-note.ok { animation: eqOk .6s cubic-bezier(.22,.84,.3,1) both; }
+@keyframes eqOk { from { opacity: 0; transform: translateY(14px); } }
+/* bigger hit areas on touch screens (44 px minimum) */
+@media (pointer: coarse) { .eq-chips span { padding-top: 12px; padding-bottom: 12px; } .eq-mode button { min-height: 44px; } }
+
+/* client / vendor switch: a sliding pill with a stretch, and the new questions rise in */
+.eq-mode { position: relative; }
+.eq-mode__pill { position: absolute; top: 5px; bottom: 5px; left: 5px; width: 0; border-radius: 999px; background: var(--ink); transition: left .42s cubic-bezier(.22,.84,.3,1), width .42s cubic-bezier(.22,.84,.3,1); }
+.eq-mode button { position: relative; z-index: 1; }
+.eq-mode button.on { background: transparent; }
+.eq-mode button { transition: color .3s; }
+.eq-mode button.on { color: #fff; }
+.eq-mode button:not(.on):active { transform: scale(.95); }
+@keyframes eqIn { from { opacity: 0; transform: translateY(16px); } }
+.eq-in { animation: eqIn .55s cubic-bezier(.22,.84,.3,1) var(--d, 0ms) both; }
+
+/* venom style: gooey black mass */
+.eq-mode__goo { position: absolute; inset: 0; filter: url(#venom); pointer-events: none; }
+.eq-mode__goo .eq-mode__pill { position: absolute; top: 5px; bottom: 5px; left: 0; width: 0; transition: left .5s cubic-bezier(.22,.84,.3,1), width .5s cubic-bezier(.22,.84,.3,1); }
+.eq-mode__blob { position: absolute; top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--ink); transition: left calc(.45s + var(--i) * .12s) cubic-bezier(.3,1.4,.5,1), transform .5s; }
+.eq-mode__goo.moving .eq-mode__blob { transform: translateY(calc((var(--i) - 1) * 9px)) scale(1.25); }
+.eq-mode__goo.no-anim * { transition: none !important; }
+.eq-back { display: inline-block; padding-block: 10px; }
+.eq-contact a { padding-block: 5px; }
+.eq-btn--mail { padding-block: 10px; }
+
+.eq-consent { margin: 8px 0 0; font-size: 12px; line-height: 1.5; opacity: .55; text-align: center; } .eq-consent a { text-decoration: underline; text-underline-offset: 2px; }

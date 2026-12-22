@@ -1,10 +1,13 @@
 import gsap from 'gsap';
+import { trackWhatsApp } from './lead.js';
+trackWhatsApp('Home page');
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { initHeroBg } from './hero-bg.js';
-import { initCrest } from './crest-nav.js';
+import { initCrest, NAV_ITEMS } from './crest-nav.js';
 import { initReviews } from './reviews.js';
 import { initFooter } from './footer.js';
+import { initFeel } from './feel.js';
 import { projects } from './projects.js';
 import logoSvgRaw from '../public/logo.svg?raw';
 import './style.css';
@@ -16,21 +19,22 @@ const arrow = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" strok
 const track = document.querySelector('.work__track');
 const end = document.querySelector('.work__end');
 
+const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 projects.forEach((p) => {
   const card = document.createElement('article');
   card.className = 'card';
   card.style.setProperty('--bg', '#ffffff');
   card.style.setProperty('--fg', '#111111');
   card.innerHTML = `
-    <a class="card__link" href="${p.href}" aria-label="${p.title}">
-      <div class="card__img"><img src="${p.cardImage}" alt="" draggable="false" /></div>
+    <a class="card__link" href="${esc(p.href)}" aria-label="${esc(p.title)}">
+      <div class="card__img"><img src="${esc(p.cardImage)}" alt="" draggable="false" /></div>
       <div class="card__foot">
         <div class="card__meta">
-          <span class="pill">${p.year}</span>
-          <span class="meta-c">${p.category}</span>
-          <span class="meta-r">${p.type}</span>
+          <span class="pill">${esc(p.year)}</span>
+          <span class="meta-c">${esc(p.category)}</span>
+          <span class="meta-r">${esc(p.type)}</span>
         </div>
-        <h3 class="card__name" data-text="${p.title}"><span>${p.title}</span></h3>
+        <h3 class="card__name" data-text="${esc(p.title)}"><span>${esc(p.title)}</span></h3>
         <span class="arrow">${arrow}</span>
       </div>
     </a>`;
@@ -90,9 +94,23 @@ ScrollTrigger.matchMedia({
 document.querySelectorAll('.card__link[href="#"], .more[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
 
 // ---- Theme toggle ----
-document.getElementById('theme').addEventListener('click', () => {
-  document.documentElement.classList.toggle('dark');
-});
+// The new theme is revealed as a circle that grows from the exact spot of the button that was pressed (View Transitions API;
+// browsers without it, and people who prefer reduced motion, just get the instant switch).
+function toggleTheme(origin) {
+  const root = document.documentElement;
+  const flip = () => { root.classList.toggle('dark'); try { sessionStorage.setItem('ka-theme', root.classList.contains('dark') ? 'dark' : 'light'); } catch {} };
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { flip(); return; }
+  const r = origin.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const vt = document.startViewTransition(flip);
+  vt.ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 850, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-new(root)' });
+  }).catch(() => {});
+}
+const themeBtn = document.getElementById('theme');
+themeBtn.addEventListener('click', () => toggleTheme(themeBtn));
 
 // ---- Hero ----
 const nav = document.querySelector('.nav');
@@ -207,6 +225,7 @@ if (skipIntro) {
 // ---- Crest liquid navigation (desktop) ----
 initReviews({ lenis });
 initFooter();
+initFeel();
 const crest = initCrest(document.getElementById('crest'));
 
 // ---- Navbar (dummy links) + mobile menu ----
@@ -409,7 +428,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
 // ---- Services: rows reveal as they enter ----
 if (!reduced) {
   gsap.utils.toArray('.services__intro, .spill').forEach((el) => {
-    gsap.from(el, { y: 40, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
+    gsap.from(el, { y: 40, opacity: 0, duration: 0.6, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
   // OH-style stack: as the next card slides over, the one beneath tilts back, shrinks and greys
   const cards = gsap.utils.toArray('.sitem .scard');
@@ -418,7 +437,7 @@ if (!reduced) {
     gsap.fromTo(card, { scale: 1, rotationX: 0, filter: 'brightness(1)' }, { scale: 0.93, rotationX: 5, transformPerspective: 1400, filter: 'brightness(0.6)', ease: 'none',
       scrollTrigger: { trigger: next.parentElement, start: 'top bottom', end: 'top top', scrub: true } });
   });
-  gsap.from('.services__title span', { yPercent: 105, duration: 1.2, stagger: 0.1, ease: 'power4.out', scrollTrigger: { trigger: '.services__top', start: 'top 105%' } });
+  gsap.from('.services__title span', { yPercent: 105, duration: 0.75, stagger: 0.07, ease: 'power4.out', scrollTrigger: { trigger: '.services__top', start: 'top 105%' } });
 }
 
 // ---- Navbar hides on scroll down, returns on scroll up (or when the cursor moves near the top edge) ----
@@ -433,8 +452,44 @@ lenis.on('scroll', ({ scroll, direction }) => {
 });
 
 // ---- Navbar: highlight the link for the section in view (Home / Projects) ----
-const crestHashes = ['#hero', '#services', '#work', '#process', '#reviews', '#enquiry'];
-const setActive = (hash) => crest.sync(crestHashes.indexOf(hash));
+const crestHashes = ['#hero', '#services', '#work', '#process', '/about.html', '#reviews', '#enquiry'];
+// ---- Phone bottom dock: the same six sections as icons in a floating bar (the open section gets a white pill) + theme toggle ----
+const dockIcons = {
+  Home: '<path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  Services: '<path d="M4 20 20 4M7 17l-3 3M14 4l6 6-3 3-6-6z"/><path d="M9 9l1.5 1.5"/>',
+  Projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  Process: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h5.5"/>',
+  Reviews: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
+  About: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-4 4-6 7.5-6s6.6 2 7.5 6"/>',
+  Enquiry: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+};
+const dock = document.createElement('nav');
+dock.className = 'mdock'; dock.setAttribute('aria-label', 'Sections');
+dock.innerHTML = NAV_ITEMS.map((n) => `<a href="${n.href}" aria-label="${n.label}"><svg viewBox="0 0 24 24" aria-hidden="true">${dockIcons[n.label]}</svg></a>`).join('')
+  + `<button type="button" class="mdock__theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" class="sun" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg viewBox="0 0 24 24" class="moon" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>`;
+document.body.appendChild(dock);
+const dockLinks = [...dock.querySelectorAll('a')];
+dockLinks.forEach((a) => a.addEventListener('click', (e) => {
+  const id = a.getAttribute('href');
+  if (!id.startsWith('#')) return;   // About is its own page
+  e.preventDefault();
+  if (id === '#hero') lenis.scrollTo(0, { duration: 1.6 }); else lenis.scrollTo(id);
+}));
+// the dock gets out of the way while scrolling and comes back when a finger (or cursor) goes near the bottom edge
+const hint = document.createElement('i'); hint.className = 'mdock-hint'; hint.setAttribute('aria-hidden', 'true'); document.body.appendChild(hint);
+let dockHold = 0, dockNear = false;
+const dockHide = () => { if (!dockNear && lenis.scroll > 80) dock.classList.add('mdock--away'); hint.classList.add('on'); };
+const dockShow = () => { dock.classList.remove('mdock--away'); hint.classList.remove('on'); clearTimeout(dockHold); dockHold = setTimeout(() => { dockNear = false; dockHide(); }, 3200); };
+lenis.on('scroll', () => { if (!dockNear) dockHide(); });
+const nearEdge = (e) => { const y = e.touches ? e.touches[0].clientY : e.clientY; return y > innerHeight - 110; };
+['touchstart', 'pointerdown', 'pointermove'].forEach((t) => addEventListener(t, (e) => {
+  if (nearEdge(e)) { dockNear = true; dockShow(); } else dockNear = false;
+}, { passive: true }));
+addEventListener('touchend', () => { dockNear = false; }, { passive: true });
+dock.addEventListener('pointerdown', () => { dockNear = true; dockShow(); }, { passive: true });
+const dockTheme = dock.querySelector('.mdock__theme');
+dockTheme.addEventListener('click', () => toggleTheme(dockTheme));
+const setActive = (hash) => { crest.sync(crestHashes.indexOf(hash)); dockLinks.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === hash)); };
 ScrollTrigger.create({ start: 0, end: () => innerHeight * 2.6 + innerHeight * 0.45, onToggle: (s) => s.isActive && setActive('#hero') });   // covers the whole letter-zoom pin
 ScrollTrigger.create({ trigger: '.work', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#work') });
 ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%', onToggle: (s) => s.isActive && setActive('#services') });
@@ -443,7 +498,7 @@ ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%'
 
 // ---- button arrows: slide down as the cursor gets close ----
 {
-  const btns = [...document.querySelectorAll('.scard__btn, .spill')];
+  const btns = [...document.querySelectorAll('.scard__btn, .spill, .process__cta')];
   const R = 150;
   addEventListener('pointermove', (e) => {
     btns.forEach((b) => {
@@ -457,5 +512,5 @@ ScrollTrigger.create({ trigger: '#services', start: 'top 60%', end: 'bottom 40%'
 
 // the KA logo leaves with the navbar once the footer's big wordmark reaches the top of the screen
 const ftrEl = document.querySelector('.ftr');
-const logoCheck = () => nav.classList.toggle('logo-away', ftrEl.getBoundingClientRect().top < 90);
+const logoCheck = () => nav.classList.toggle('on-footer', ftrEl.getBoundingClientRect().top < 90);
 lenis.on('scroll', logoCheck); addEventListener('scroll', logoCheck, { passive: true }); logoCheck();

@@ -1,0 +1,7 @@
+// Fill these in after creating the Supabase project (see /SETUP-DASHBOARD.md). Leave empty to try the dashboard in demo mode.
+window.KA_CONFIG = {
+  supabaseUrl: 'https://ptouhxhftbhlfloryhnu.supabase.co',      // e.g. https://abcdefgh.supabase.co
+  supabaseAnonKey: 'sb_publishable_HdGm9BhTtqKchwGjoWzKzw_Ts9O7JJz',  // the "anon public" key (safe to publish; the database rules protect the data)
+  vapidPublicKey: '',   // from: node scripts/gen-vapid.mjs
+  whatsapp: '916385159722',
+};

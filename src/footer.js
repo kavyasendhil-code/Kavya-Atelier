@@ -23,12 +23,12 @@ export function initFooter() {
     scrollTrigger: { trigger: '.ftr__art', start: 'top 92%', end: 'top 35%', scrub: 0.8 } });
 
   gsap.fromTo('.ftr__logo', { yPercent: 40, clipPath: 'inset(100% 0 0 0)' }, {
-    yPercent: 0, clipPath: 'inset(0% 0 0 0)', duration: 1.8, ease: 'power4.out',
+    yPercent: 0, clipPath: 'inset(0% 0 0 0)', duration: 1.1, ease: 'power4.out',
     scrollTrigger: { trigger: '.ftr__word', start: 'top 92%', once: true },
   });
 
   gsap.from('.ftr__top > *', {
-    y: 36, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.12,
+    y: 36, opacity: 0, duration: 0.65, ease: 'power3.out', stagger: 0.08,
     scrollTrigger: { trigger: '.ftr__top', start: 'top 88%', once: true },
   });
 }

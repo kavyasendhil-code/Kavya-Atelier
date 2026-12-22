@@ -1,0 +1,125 @@
+/* About section (on the home page): follows the page theme (the sun/moon button) */
+.about { padding-top: 84px; --abt: #4e8d80; --aby: #4e8d80; --line: color-mix(in oklab, var(--ink) 16%, transparent); --serif: "Fraunces", Georgia, serif; --pad: clamp(20px, 5vw, 72px); position: relative; background: var(--page); color: var(--ink); padding-bottom: clamp(40px, 8vh, 100px); font-family: var(--font); }
+.dark .about { --abt: #94c4b8; --aby: #94c4b8; }
+:where(.about) :where(h2, h3, p, figure, ol, ul) { margin: 0; }
+:where(.about) em { font-style: italic; color: var(--abt); }
+:where(.about) a { color: inherit; }
+.about .ab { width: min(1240px, 100% - 2 * var(--pad)); margin: 0 auto; }
+.ab-kicker, .ab-tag { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; opacity: .65; }
+.ab-tag { display: flex; align-items: center; gap: 14px; }
+.ab-tag span { color: var(--abt); opacity: 1; }
+.ab-h2 { font: 400 clamp(34px, 5vw, 76px)/1.04 var(--serif); letter-spacing: -.02em; font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144; text-wrap: balance; }
+.ab-sec { padding: clamp(70px, 12vh, 150px) 0 0; }
+
+/* 1 story */
+.ab-hero { padding-top: clamp(100px, 16vh, 180px); }
+.ab-title { margin-top: 22px; max-width: 16ch; font: 400 clamp(44px, 8.2vw, 132px)/.98 var(--serif); letter-spacing: -.03em; font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144; text-wrap: balance; }
+.ab-lead { margin-top: clamp(24px, 4vh, 44px); max-width: 44ch; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.55; opacity: .78; }
+.ab-hero__img { margin: clamp(40px, 8vh, 90px) auto 0; max-width: 1240px; border-radius: 22px; overflow: hidden; aspect-ratio: 1024 / 568; background: #FCFBF7; }
+.ab-hero__img img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 1.8s cubic-bezier(.22,.84,.3,1); }
+.ab-hero__img.in img { transform: scale(1); }
+
+/* 2 conflict */
+.ab-conflict__body { margin-top: clamp(30px, 6vh, 60px); display: grid; gap: clamp(28px, 5vh, 56px); }
+.ab-conflict .ab-h2 { max-width: 20ch; }
+.ab-cols { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 80px); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.65; opacity: .78; max-width: 980px; }
+
+/* 3 characters */
+.ab-people__grid { margin-top: clamp(30px, 6vh, 60px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(30px, 7vw, 110px); align-items: center; }
+.ab-portrait { margin: 0; }
+.ab-portrait__frame { aspect-ratio: 4 / 5; border-radius: 200px 200px 22px 22px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in oklab, var(--abt) 38%, var(--page)), color-mix(in oklab, var(--abt) 12%, var(--page))); border: 1px solid var(--line); color: color-mix(in oklab, var(--ink) 45%, transparent); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; overflow: hidden; }
+.ab-portrait__frame img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.ab-portrait figcaption { margin-top: 14px; font-size: 13px; opacity: .6; }
+.ab-people__text { display: grid; gap: 20px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.65; }
+.ab-people__text p { opacity: .8; max-width: 46ch; }
+.ab-people__text .ab-h2 { opacity: 1; margin-bottom: 6px; }
+.ab-sign { font: italic 400 38px/1 var(--serif); color: var(--abt); opacity: 1 !important; }
+
+/* 4 resolution: designed in Figma (flat colours, no gradients). A pinned stage; each step is a picture tile with an app-style card on top. */
+.ab-flow { --w: min(34vw, 480px, 56svh); --u: calc(var(--w) / 440px); margin-top: clamp(70px, 12vh, 150px);
+  --tile1: #CFE3DB; --tile2: #BCD8CE; --tile3: #CFE3DB; --tile4: #BCD8CE; --tileink: #1D3A33;
+  --card: #FFFFFF; --cardline: #DEDED8; --cardink: #14181A; --cardsub: #6A6F6C; --row: #F3F3EF; --icbg: #DCEBE6; --icline: #4E8D80;
+  --pa: #DCEBE6; --pb: #C6DED5; --pc: #CFE3DB; --pd: #BCD8CE; --pe: #EAEAE4; --pf: #F5F5F1; --up-bg: #E1ECFA; --up: #2F66B0; --pr-bg: #FAE9C6; --pr: #8A5A0B; --ok-bg: #DCF0E2; --ok: #2A7440; }
+.dark .ab-flow { --tile1: #2C4A42; --tile2: #26433B; --tile3: #2C4A42; --tile4: #26433B; --tileink: #DCEBE5;
+  --card: #1A1A1A; --cardline: #303030; --cardink: #F4F4F4; --cardsub: #9B9B95; --row: #242424; --icbg: #27413A; --icline: #94C4B8;
+  --pa: #27413A; --pb: #2F4F46; --pc: #2C4A42; --pd: #26433B; --pe: #2A2A28; --pf: #232321; --up-bg: #1F3552; --up: #8DB8F0; --pr-bg: #4A3813; --pr: #F0C479; --ok-bg: #1D4029; --ok: #8FD4A6; }
+.ab-flow__stage { position: relative; padding: 0 0 clamp(20px, 4vh, 40px); }
+.ab-flow__title { text-align: center; margin: clamp(26px, 5vh, 50px) auto clamp(30px, 5vh, 60px); font: 300 clamp(30px, 3.5vw, 52px)/1.12 var(--serif); letter-spacing: -.012em; font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144; text-wrap: balance; }
+.ab-flow__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(26px, 4vw, 56px); }
+.ab-fl { position: relative; width: var(--w); height: calc(var(--w) * 300 / 440); --tile: var(--tile1); }
+.ab-fl--2 { --tile: var(--tile2); } .ab-fl--3 { --tile: var(--tile3); } .ab-fl--4 { --tile: var(--tile4); }
+.ab-fl__tile { position: absolute; left: 0; top: 46%; width: 31%; height: 54%; border-radius: calc(16px * var(--u)); background: var(--tile); color: var(--tileink); overflow: hidden; }
+.ab-fl__tile span { position: absolute; left: 8%; top: 7%; font-size: max(11px, calc(14px * var(--u))); font-weight: 500; }
+.ab-fl__tile svg { position: absolute; right: 10%; bottom: 8%; width: 62%; height: auto; }
+.ab-fl__card { position: absolute; left: 17%; right: 0; top: 0; height: calc(var(--w) * 0.52); display: flex; flex-direction: column; box-sizing: border-box; padding: calc(14px * var(--u)) calc(16px * var(--u)) calc(16px * var(--u)); border-radius: calc(16px * var(--u)); background: var(--card); border: 1px solid var(--cardline); color: var(--cardink); box-shadow: 0 14px 30px -12px rgba(0,0,0,.16); }
+.dark .ab-fl__card { box-shadow: 0 14px 30px -12px rgba(0,0,0,.6); }
+.ab-fl__hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 calc(12px * var(--u)); font: 500 max(12px, calc(15px * var(--u)))/1.2 var(--serif); font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144; }
+.ab-fl__hd small { font: 400 max(10px, calc(11.5px * var(--u)))/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--cardsub); }
+.ab-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(9px * var(--u)); }
+.ab-lines li { display: flex; align-items: center; gap: calc(10px * var(--u)); font-size: max(11.5px, calc(14px * var(--u))); line-height: 1.3; }
+.ab-tick { flex: none; width: calc(18px * var(--u)); height: calc(18px * var(--u)); min-width: 15px; min-height: 15px; border-radius: 50%; background: var(--icbg); position: relative; }
+.ab-tick::after { content: ""; position: absolute; left: 33%; top: 24%; width: 28%; height: 46%; border: solid var(--icline); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.ab-fl__ft { margin: auto 0 0; padding-top: calc(12px * var(--u)); font: italic 400 max(12px, calc(14px * var(--u)))/1.3 var(--serif); color: var(--cardsub); }
+.ab-fl--2 .ab-fl__card { height: auto; }
+.ab-plan { display: block; width: 100%; height: auto; color: var(--cardink); }
+.ab-fl__tb { display: flex; justify-content: space-between; margin: calc(10px * var(--u)) 0 0; font-size: max(10.5px, calc(12px * var(--u))); color: var(--cardsub); letter-spacing: .02em; }
+.ab-bar { height: calc(8px * var(--u)); min-height: 6px; margin-top: calc(14px * var(--u)); border-radius: 99px; background: var(--row); overflow: hidden; }
+.ab-bar span { display: block; width: 60%; height: 100%; background: var(--icline); border-radius: 99px; }
+.ab-flow__after { display: none; opacity: 0; }
+.ab-flow--on .ab-flow__after { font-size: clamp(24px, 2.3vw, 36px); width: min(26vw, 380px); }
+.ab-flow--on .ab-flow__after { display: block; }
+
+/* with scripts on: the stage stays pinned; the pairs start small around the headline, then grow and spread to the corners while the headline changes (about-page.js) */
+.ab-flow--on { height: 340vh; }
+.ab-flow--on .ab-flow__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; padding: 0; }
+.ab-flow--on .ab-tag { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(70px, 10vh, 100px); justify-content: center; }
+.ab-flow--on .ab-flow__title, .ab-flow--on .ab-flow__after { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; margin: 0; width: min(25vw, 360px); }
+.ab-flow--on .ab-flow__list { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.ab-flow--on .ab-fl { position: absolute; will-change: transform; transform-origin: center; }
+.ab-flow--on .ab-fl--1 { left: 4%; top: 8%; } .ab-flow--on .ab-fl--2 { right: 4%; top: 7%; } .ab-flow--on .ab-fl--3 { right: 4%; bottom: 6%; } .ab-flow--on .ab-fl--4 { left: 4%; bottom: 6%; }
+
+/* phone: no pinned animation. Each step is one full-width card (colour header + notes) and the cards stack up as you scroll. */
+@media (max-width: 700px) {
+  .ab-flow { --w: 100%; --u: 1; margin-top: 64px; }
+  .ab-flow__stage { padding: 0 0 40px; }
+  .ab-flow__title { margin: 22px auto 28px; font-size: 36px; }
+  .ab-flow__list { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  .ab-fl { width: 100%; height: auto; position: sticky; top: 84px; }
+  .ab-fl--2 { top: 98px; } .ab-fl--3 { top: 112px; } .ab-fl--4 { top: 126px; }
+  .ab-fl__tile { position: static; width: auto; height: auto; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-radius: 20px 20px 0 0; }
+  .ab-fl__tile span { position: static; font-size: 16px; font-weight: 500; }
+  .ab-fl__tile svg { position: static; width: 44px; height: 44px; }
+  .ab-fl__card, .ab-fl--2 .ab-fl__card { position: static; height: auto; border-radius: 0 0 20px 20px; border-top: 0; padding: 18px 20px 20px; box-shadow: 0 18px 30px -16px rgba(0,0,0,.3); }
+  .ab-fl__hd { font-size: 17px; margin-bottom: 14px; }
+  .ab-fl__hd small { font-size: 11px; }
+  .ab-lines { gap: 12px; }
+  .ab-lines li { font-size: 15.5px; gap: 12px; }
+  .ab-tick { width: 20px; height: 20px; }
+  .ab-fl__ft { font-size: 15px; padding-top: 14px; }
+  .ab-fl__tb { font-size: 12px; }
+  .ab-bar { height: 9px; margin-top: 16px; }
+}
+
+/* 5 sequel */
+.ab-facts { list-style: none; margin: clamp(26px, 5vh, 50px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 4vw, 64px); }
+.ab-facts b { display: block; font: 300 clamp(80px, 12vw, 190px)/.9 var(--serif); letter-spacing: -.04em; color: var(--aby); font-variation-settings: "SOFT" 100, "opsz" 144; }
+.ab-facts span { display: block; margin-top: 18px; max-width: 30ch; font-size: 15px; line-height: 1.55; opacity: .7; }
+
+/* 7 dialogue */
+.ab-voice__lines { margin-top: clamp(20px, 4vh, 40px); }
+.ab-voice__lines p { padding: clamp(8px, 1.6vh, 18px) 0; font: 400 clamp(34px, 6.4vw, 100px)/1.05 var(--serif); letter-spacing: -.025em; font-variation-settings: "SOFT" 100, "opsz" 144; }
+
+/* 8 credits */
+.ab-cta { text-align: center; padding-bottom: clamp(80px, 14vh, 170px); }
+.ab-cta .ab-tag { justify-content: center; border-top: 0; }
+.ab-cta__title { margin-top: 18px; font: 400 clamp(46px, 8.6vw, 140px)/.98 var(--serif); letter-spacing: -.03em; font-variation-settings: "SOFT" 100, "opsz" 144; }
+.ab-cta__lead { margin: 26px auto 0; max-width: 38ch; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; opacity: .75; }
+.ab-cta__btns { margin-top: 38px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.ab-btn { display: inline-flex; align-items: center; gap: 16px; padding: 15px 28px; border-radius: 999px; border: 1px solid var(--ink); font: 500 15px var(--font); text-decoration: none; transition: background .3s, color .3s; }
+.ab-btn:hover { background: var(--ink); color: var(--page); }
+.ab-btn--solid { background: var(--ink); color: var(--page); padding-right: 12px; }
+.ab-btn--solid i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--page); color: var(--ink); font-style: normal; transition: transform .3s; }
+.ab-btn--solid:hover { background: var(--abt); border-color: var(--abt); color: #fff; }
+.ab-btn--solid:hover i { transform: rotate(-45deg); }
+
+

@@ -1,0 +1,524 @@
+/* Kavya Atelier dashboard: enquiries (website forms + WhatsApp taps), projects, reviews, notifications.
+   Talks to Supabase. With no keys in config.js it runs in DEMO mode (sample data, nothing is saved anywhere). */
+import { editImage } from '/dashboard/editor.js';
+const C = window.KA_CONFIG || {};
+const DEMO = !C.supabaseUrl || !C.supabaseAnonKey;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// anything that goes into a CSS url(...) or a link: only http(s), blob: or a site path, with every risky character encoded
+const safeUrl = (u) => { u = String(u ?? '').trim(); return /^(https:\/\/|http:\/\/localhost|blob:|\/[^/])/.test(u) ? u.replace(/["'()\\\s<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) : ''; };
+const bg = (u) => (safeUrl(u) ? `background-image:url('${safeUrl(u)}')` : '');
+const telOk = (p) => (/^[0-9+()\-\s.]{5,40}$/.test(String(p || '')) ? String(p).trim() : '');
+const mailOk = (m) => (/^[^\s@<>"'?&=,;]+@[^\s@<>"'?&=,;]+\.[^\s@<>"'?&=,;]+$/.test(String(m || '')) ? String(m).trim() : '');
+const ic = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  inbox: ic('<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'),
+  folder: ic('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  star: ic('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>'),
+  gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  back: ic('<path d="m15 18-6-6 6-6"/>'),
+  wa: ic('<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.5z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1.3-1.3-2-1-.8.7c-.8-.4-1.6-1.2-2-2l.7-.8-1-2z"/>'),
+  phone: ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+  mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
+  plus: ic('<path d="M12 5v14M5 12h14"/>'),
+};
+
+/* ================= data layer ================= */
+const now = Date.now(), ago = (m) => new Date(now - m * 60000).toISOString();
+const demoDb = {
+  enquiries: [
+    { id: 'd1', created_at: ago(7), source: 'form', kind: 'client', name: 'Ritika Menon', phone: '9840012345', email: 'ritika@example.com', type: 'Home', budget: '₹25–50 lakh', timeline: '3–6 months', location: 'Adyar, Chennai', area: '2,100 sq ft', message: 'We have bought a 30-year-old house and want to rebuild the ground floor with a courtyard. Could we meet this week?', status: 'new', page: '/enquiry.html' },
+    { id: 'd2', created_at: ago(55), source: 'whatsapp', kind: 'whatsapp', project: 'Fashion Wonder', message: 'Tapped a WhatsApp button', page: '/project.html?p=fashion-wonder', status: 'new' },
+    { id: 'd3', created_at: ago(60 * 26), source: 'form', kind: 'vendor', name: 'Hari Stone Works', phone: '9791100022', email: 'hari@stoneworks.in', supply: 'Stone & tiles', company: 'Hari Stone Works', message: 'We supply Kota, Athangudi and Italian marble. Happy to share a catalogue.', status: 'contacted', page: '/enquiry.html' },
+    { id: 'd4', created_at: ago(60 * 24 * 4), source: 'form', kind: 'client', name: 'Vikram S', phone: '9444455555', type: 'Other: Clinic', budget: '₹10–25 lakh', timeline: 'Within 3 months', location: 'Velachery', message: 'Small dental clinic fit-out.', status: 'closed', page: '/enquiry.html', notes: 'Quoted 18L. Went with another studio.' },
+  ],
+  projects: [
+    { id: 'p1', slug: 'fashion-wonder', title: 'Fashion Wonder', published: true, sort_order: 1, data: { year: '2025', category: 'Retail', type: 'Interior Design', cardImage: '', summary: 'A boutique that feels like a wardrobe you walk into.', gallery: [], siteImages: [], videos: [], reviewName: 'Anita Rao', reviewRole: 'Founder of Fashion Wonder', reviewQuote: 'We came in with a space and an idea.' } },
+    { id: 'p2', slug: 'sage-studio', title: 'Sage Studio', published: true, sort_order: 2, data: { year: '2025', category: 'Workspace', type: 'Interior Design', cardImage: '', summary: 'A calm, open creative workspace.', gallery: [], siteImages: [], videos: [] } },
+  ],
+  reviews: [
+    { id: 'r1', name: 'Anita Rao', role: 'Founder of Fashion Wonder', quote: 'We came in with a space and an idea. What we got back felt like a wardrobe you could walk into.', project: 'Fashion Wonder', published: true, sort_order: 1 },
+  ],
+  push_subscriptions: [],
+  audit_log: [{ id: 3, at: ago(30), action: 'UPDATE', table_name: 'projects', detail: { title: 'Fashion Wonder', changed: ['data'] } }, { id: 2, at: ago(300), action: 'UPDATE', table_name: 'enquiries', detail: { title: 'Hari Stone Works', changed: ['status'] } }, { id: 1, at: ago(2000), action: 'INSERT', table_name: 'reviews', detail: { title: 'Anita Rao' } }],
+};
+/* Pictures are shrunk before upload (long edge 2200 px, WebP/JPEG ~82%). Visitors download these, so a 6 MB phone photo would cost
+   bandwidth on every view; the shrunk copy looks the same on screen and is usually under 400 KB. Never makes a file bigger. */
+async function shrink(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 150 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    let blob = await new Promise((res) => c.toBlob(res, 'image/webp', 0.82));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));   // Safari can't write WebP
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.jpg'), { type: blob.type });
+  } catch { return file; }
+}
+
+/* The website reads ONE cached JSON file (not the database), so after every project/review change we rewrite it. */
+let siteTimer = 0, siteBusy = false;
+async function publishSite() {
+  const [p, r] = await Promise.all([
+    sb.from('projects').select('slug,title,published,sort_order,data').eq('published', true).order('sort_order'),
+    sb.from('reviews').select('name,role,quote,photo,project,sort_order').eq('published', true).order('sort_order')]);
+  if (p.error || r.error) throw (p.error || r.error);
+  const body = JSON.stringify({ v: 1, at: new Date().toISOString(), projects: p.data, reviews: r.data });
+  const { error } = await sb.storage.from('site').upload('content.json', new Blob([body], { type: 'application/json' }), { upsert: true, cacheControl: '60', contentType: 'application/json' });
+  if (error) throw error;
+}
+function refreshSite(now = false) {
+  if (DEMO) return Promise.resolve();
+  clearTimeout(siteTimer);
+  return new Promise((resolve) => { siteTimer = setTimeout(async () => {       // wait a moment so several quick saves become one update
+    try { siteBusy = true; await publishSite(); S.siteErr = ''; resolve(true); }
+    catch (e) { console.error(e); S.siteErr = e.message || 'failed'; toast('Saved, but the website is not updated yet', 'Open Settings and tap “Update website now”.', '#/settings', true); resolve(false); }
+    finally { siteBusy = false; }
+  }, now ? 0 : 1200); });
+}
+let sb = null, listeners = [];
+const api = {
+  async list(t) {
+    if (DEMO) return structuredClone(demoDb[t]).sort(t === 'enquiries' ? (a, b) => b.created_at.localeCompare(a.created_at) : (a, b) => a.sort_order - b.sort_order);
+    const q = sb.from(t).select('*'); const { data, error } = await (t === 'enquiries' ? q.order('created_at', { ascending: false }) : q.order('sort_order'));
+    if (error) throw error; return data;
+  },
+  async save(t, row) {
+    if (DEMO) { const l = demoDb[t]; if (row.id) { Object.assign(l.find((x) => x.id === row.id), row); } else { row = { ...row, id: 'n' + Math.random().toString(36).slice(2, 8), created_at: new Date().toISOString() }; l.push(row); } return row; }
+    const { data, error } = row.id ? await sb.from(t).update(row).eq('id', row.id).select().single() : await sb.from(t).insert(row).select().single();
+    if (error) throw error; if (t === 'projects' || t === 'reviews') refreshSite(); return data;
+  },
+  async del(t, id) { if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; } const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; if (t === 'projects' || t === 'reviews') refreshSite(); },
+  async upload(file) {
+    if (DEMO) return URL.createObjectURL(file);
+    file = await shrink(file);
+    const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[file.type] || (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const path = new Date().getFullYear() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+    const { error } = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000', contentType: file.type });
+    if (error) throw error; return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+  },
+  onNewEnquiry(fn) { listeners.push(fn); },
+};
+
+/* ================= state ================= */
+const S = { audit: [], enquiries: [], projects: [], reviews: [], filter: 'new', route: [], user: null, draft: null, pushOn: false };
+const STATUS = { new: 'New', contacted: 'Contacted', followup: 'Follow up', closed: 'Completed' };
+const unread = () => S.enquiries.filter((e) => e.status === 'new').length;
+/* Follow-up plan: after Kavya contacts someone, a reminder every 3 days for a month (30 days from the first contact). */
+const DAY = 864e5, GAP = 3, SPAN = 30;
+const planOn = (e) => !!e.follow_up_at && e.status !== 'closed' && e.status !== 'new';
+const dueNow = (e) => planOn(e) && new Date(e.follow_up_at) <= Date.now();
+const dueCount = () => S.enquiries.filter(dueNow).length;
+const dayDiff = (iso) => Math.round((new Date(new Date(iso).toDateString()) - new Date(new Date().toDateString())) / DAY);
+const dueText = (e) => { const d = dayDiff(e.follow_up_at); return d < 0 ? `Overdue ${-d} day${d === -1 ? '' : 's'}` : d === 0 ? 'Due today' : d === 1 ? 'Tomorrow' : `In ${d} days`; };
+const dmy = (iso) => new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const planFields = (e) => ({ contacted_at: e.contacted_at || null, follow_up_at: e.follow_up_at || null, follow_up_until: e.follow_up_until || null, follow_ups_done: e.follow_ups_done || 0 });
+function startPlan(e, firstGapDays = GAP) {
+  const now = Date.now();
+  e.contacted_at = e.contacted_at || new Date(now).toISOString();
+  e.follow_up_until = e.follow_up_until || new Date(new Date(e.contacted_at).getTime() + SPAN * DAY).toISOString();
+  e.follow_up_at = new Date(now + firstGapDays * DAY).toISOString();
+  e.follow_ups_done = e.follow_ups_done || 0;
+}
+const when = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; if (m < 1440) return Math.round(m / 60) + ' h ago';
+  if (m < 2880) return 'yesterday'; return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+const full = (iso) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const pageLabel = (p) => {
+  if (!p) return '';
+  const path = String(p).split('?')[0].replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+  const names = { '/': 'Home page', '/enquiry': 'Enquiry page on the website', '/work': 'Our Work page', '/project': 'Project page', '/privacy': 'Privacy page' };
+  const base = names[path] || path;
+  const proj = /[?&]p=([^&]+)/.exec(String(p));
+  return path === '/project' && proj ? 'Project page: ' + decodeURIComponent(proj[1]).replace(/-/g, ' ') : base;
+};
+const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const waNumber = (p = '') => { const d = String(p).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
+const toast = (title, body = '', href = '', err = false) => {
+  const t = document.createElement(href ? 'a' : 'div'); t.className = 'toast' + (err ? ' toast--err' : ''); if (href) t.href = href;
+  t.innerHTML = `<b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ''}`; $('#toasts').appendChild(t); setTimeout(() => t.remove(), err ? 6500 : 5500);
+};
+
+/* ================= views ================= */
+let failStreak = 0, lockUntil = 0;
+function loginView(msg = '') {
+  $('#app').innerHTML = `<main class="login"><div class="login__box">
+    <div class="login__logo"><img src="/ka-mark.png" alt="Kavya Atelier"><span>Studio dashboard</span></div>
+    <form id="lf"><label class="f">Email<input class="in" type="email" name="email" autocomplete="username" required></label>
+    <label class="f">Password<input class="in" type="password" name="pw" autocomplete="current-password" required></label>
+    <p class="err" id="lerr">${esc(msg)}</p><button class="btn" type="submit">Sign in</button>
+    <button class="btn btn--ghost" type="button" id="forgot">Forgot password?</button></form></div></main>`;
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target, err = $('#lerr'); err.textContent = '';
+    const wait = Math.ceil((lockUntil - Date.now()) / 1000);
+    if (wait > 0) { err.textContent = `Too many tries. Please wait ${wait} seconds.`; return; }
+    const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
+    if (error) { failStreak++; if (failStreak >= 5) { lockUntil = Date.now() + Math.min(300, 15 * 2 ** (failStreak - 5)) * 1000; } err.textContent = 'That email or password is not right.'; }
+    else failStreak = 0;
+  };
+  $('#forgot').onclick = async () => {
+    const email = $('#lf').email.value.trim(), err = $('#lerr'); if (!email) { err.textContent = 'Type your email above first.'; return; }
+    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/dashboard/' }).catch(() => {});
+    err.style.color = 'inherit'; err.textContent = 'If that email has an account, we have sent a link to reset the password. It expires soon.';   // same answer either way
+  };
+}
+function recoveryView() {
+  $('#app').innerHTML = `<main class="login"><div class="login__box"><div class="login__logo"><img src="/ka-mark.png" alt="Kavya Atelier"><span>Choose a new password</span></div>
+    <form id="rf2"><label class="f">New password <small>At least 12 characters. A few random words is best.</small><input class="in" type="password" name="p1" autocomplete="new-password" minlength="12" required></label>
+    <label class="f">Type it again<input class="in" type="password" name="p2" autocomplete="new-password" minlength="12" required></label>
+    <p class="err" id="lerr"></p><button class="btn" type="submit">Save password</button></form></div></main>`;
+  $('#rf2').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target, err = $('#lerr');
+    if (f.p1.value.length < 12) { err.textContent = 'Please use at least 12 characters.'; return; }
+    if (f.p1.value !== f.p2.value) { err.textContent = 'The two passwords are different.'; return; }
+    const { error } = await sb.auth.updateUser({ password: f.p1.value });
+    if (error) { err.textContent = 'Could not save: ' + error.message; return; }
+    history.replaceState(null, '', '/dashboard/'); await sb.auth.signOut(); loginView('Password changed. Please sign in.');
+  };
+}
+
+const NAV = [['enquiries', 'Enquiries', ICONS.inbox], ['projects', 'Projects', ICONS.folder], ['reviews', 'Reviews', ICONS.star], ['settings', 'Settings', ICONS.gear]];
+function shell(inner, active) {
+  const links = NAV.map(([k, l, i]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}">${i}<span>${l}</span>${k === 'enquiries' ? `<b class="badge" data-n="${unread() + dueCount()}">${unread() + dueCount() || ''}</b>` : ''}</a>`).join('');
+  return `<div class="shell"><aside class="side"><a class="side__logo" href="#/enquiries" aria-label="Kavya Atelier dashboard"><img src="/ka-mark.png" alt="KA"><span>Dashboard</span></a><nav class="nav">${links}</nav>
+    <div class="side__foot">${DEMO ? '<span class="demo-pill">Demo mode · sample data</span>' : ''}<div class="me"><i>K</i><div>Kavya<small>${DEMO ? 'DEMO' : 'ADMIN'}</small></div></div></div></aside>
+    <main class="main"><header class="top"><a class="top__logo" href="#/enquiries" aria-label="Kavya Atelier dashboard"><img src="/ka-mark.png" alt="KA"></a>${DEMO ? '<span class="demo-pill" style="margin:0">Demo</span>' : ''}</header>${inner}</main>
+    <nav class="dock" aria-label="Dashboard">${links}</nav></div>`;
+}
+
+function enquiryRow(e, activeId) {
+  const wa = e.source === 'whatsapp', title = wa ? 'Possible WhatsApp enquiry' : (e.name || 'Unnamed');
+  const sub = wa ? (e.project ? 'Tapped WhatsApp on: ' + e.project : 'Tapped WhatsApp on the website') : [e.type || e.supply, e.location].filter(Boolean).join(' · ') || (e.message || '').slice(0, 60);
+  const init = wa ? 'WA' : (e.name || '?').trim().slice(0, 1).toUpperCase();
+  return `<a class="row ${e.status === 'new' ? 'unread' : ''} ${activeId === e.id ? 'on' : ''}" href="#/enquiries/${e.id}">
+    <div class="ava ${wa ? 'ava--wa' : e.kind === 'vendor' ? 'ava--vendor' : ''}">${esc(init)}</div>
+    <div style="min-width:0"><div class="row__t">${esc(title)}</div><div class="row__s">${esc(sub)}</div></div>
+    <div class="row__m"><span>${when(e.created_at)}</span>${e.status === 'new' ? '<i class="dot" title="New"></i>' : planOn(e) ? `<span class="chip chip--${dueNow(e) ? 'due' : 'followup'}">${dueText(e)}</span>` : `<span class="chip chip--${e.status}">${STATUS[e.status] || e.status}</span>`}</div></a>`;
+}
+
+function enquiryDetail(e) {
+  const wa = e.source === 'whatsapp';
+  const facts = [['Type', wa ? 'WhatsApp (unconfirmed)' : e.kind === 'vendor' ? 'Vendor' : 'Client'], ['Received', full(e.created_at)], ['Phone', e.phone], ['Email', e.email], ['Looking for', e.type], ['Supplies', e.supply],
+    ['Company', e.company], ['Budget', e.budget], ['Timeline', e.timeline], ['Location', e.location], ['Area', e.area], ['Project viewed', e.project], ['Sent from', pageLabel(e.page)]].filter((x) => x[1]);
+  const n = waNumber(e.phone);
+  return `<a class="back" href="#/enquiries">${ICONS.back} All enquiries</a>
+  <section class="panel"><span class="chip ${wa ? 'chip--wa' : 'chip--' + e.status}">${wa ? 'WHATSAPP' : e.kind.toUpperCase()}</span>
+    <h2 style="margin-top:10px">${esc(wa ? 'You might have a WhatsApp enquiry' : e.name || 'Unnamed')}</h2>
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${wa ? '<p class="msg">A visitor tapped a WhatsApp button on the website. We can’t confirm they actually sent a message, and WhatsApp doesn’t tell us their number or what they typed. Check your WhatsApp for a new chat around this time.</p>' : (e.message ? `<p class="msg">${esc(e.message)}</p>` : '')}
+    <div class="actions">
+      ${n ? `<a class="btn btn--wa" target="_blank" rel="noopener" href="https://wa.me/${n}">${ICONS.wa} WhatsApp</a>` : ''}
+      ${telOk(e.phone) ? `<a class="btn btn--sage" href="tel:${esc(telOk(e.phone))}">${ICONS.phone} Call</a>` : ''}
+      ${mailOk(e.email) ? `<a class="btn btn--ghost" href="mailto:${esc(mailOk(e.email))}">${ICONS.mail} Email</a>` : ''}
+    </div>
+    ${e.status === 'new' ? `<button class="btn" data-act="status" data-id="${e.id}" data-v="contacted" style="margin:0 0 14px">✓ I have contacted them</button>` : ''}
+    ${planOn(e) ? `<div class="plan ${dueNow(e) ? 'plan--due' : ''}"><b>${dueNow(e) ? 'Time to follow up' : 'Next follow-up'}: ${esc(dmy(e.follow_up_at))} <span>(${esc(dueText(e))})</span></b>
+      <p>Follow-up ${(e.follow_ups_done || 0) + 1} · a reminder every ${GAP} days until ${esc(dmy(e.follow_up_until))}.</p>
+      <div class="plan__b"><button class="btn" data-act="followed-up" data-id="${e.id}">✓ I followed up</button><button class="btn btn--ghost" data-act="stop-plan" data-id="${e.id}">Stop follow-ups</button></div></div>`
+      : (e.status === 'contacted' || e.status === 'followup') && e.follow_up_until ? `<p class="hint">The month of follow-ups has finished. Mark this enquiry as Completed, or set Follow up to start again.</p>` : ''}
+    <label class="f">Status</label>
+    <div class="seg" role="group" aria-label="Status" style="margin:6px 0 18px;flex-wrap:wrap">${Object.keys(STATUS).map((k) => `<button data-act="status" data-id="${e.id}" data-v="${k}" class="${e.status === k ? 'on' : ''}">${STATUS[k]}</button>`).join('')}</div>
+    <label class="f">Your notes <small>Only you can see these.</small><textarea class="in" data-act="notes" data-id="${e.id}" placeholder="Called on Monday, site visit booked…">${esc(e.notes || '')}</textarea></label>
+    <div style="margin-top:18px"><button class="btn btn--danger" data-act="del-enq" data-id="${e.id}">Delete enquiry</button></div>
+  </section>`;
+}
+
+function enquiriesView(id) {
+  const f = S.filter, all = S.enquiries;
+  const list = all.filter((e) => f === 'all' || (f === 'whatsapp' ? e.source === 'whatsapp' : f === 'followup' ? planOn(e) : e.status === f))
+    .sort((a, b) => (f === 'followup' ? new Date(a.follow_up_at) - new Date(b.follow_up_at) : 0));
+  const today = all.filter((e) => Date.now() - new Date(e.created_at) < 864e5).length, week = all.filter((e) => Date.now() - new Date(e.created_at) < 6048e5).length;
+  const sel = id && all.find((e) => e.id === id);
+  const tab = (k, l, n) => `<button class="tab ${f === k ? 'on' : ''}" data-act="filter" data-v="${k}">${l}${n !== undefined ? ' · ' + n : ''}</button>`;
+  const banner = !S.pushOn && !DEMO && 'Notification' in window ? `<div class="banner"><span><b>Get a notification on this device</b> when someone sends an enquiry, even when the dashboard is closed.</span><a class="btn btn--sage" href="#/settings">Turn on</a></div>` : '';
+  return shell(`<div class="head ${sel ? 'm-hide' : ''}"><div><h1>Enquiries</h1><p>Everything clients and vendors send from the website, including WhatsApp taps.</p></div></div>
+    ${sel ? '' : banner}
+    <div class="stats ${sel ? 'm-hide' : ''}"><div class="stat stat--hot"><b>${unread()}</b><span>New</span></div><div class="stat"><b>${today}</b><span>Last 24 hours</span></div><div class="stat"><b>${week}</b><span>This week</span></div><div class="stat ${dueCount() ? 'stat--due' : ''}"><b>${dueCount()}</b><span>Follow-ups due</span></div></div>
+    <div class="tabs ${sel ? 'm-hide' : ''}">${tab('new', 'New', unread())}${tab('contacted', 'Contacted', all.filter((e) => e.status === 'contacted').length)}${tab('followup', 'Follow up', all.filter(planOn).length)}${tab('closed', 'Completed', all.filter((e) => e.status === 'closed').length)}${tab('whatsapp', 'WhatsApp', all.filter((e) => e.source === 'whatsapp').length)}${tab('all', 'All', all.length)}</div>
+    <div class="split ${sel ? 'split--detail' : ''}"><div class="list-col"><div class="list">${list.length ? list.map((e) => enquiryRow(e, id)).join('') : `<div class="empty"><b>Nothing here</b>${f === 'new' ? 'You are all caught up.' : 'No enquiries in this view.'}</div>`}</div></div>
+    <div class="detail-col">${sel ? enquiryDetail(sel) : '<div class="empty"><b>Pick an enquiry</b>Its details, and your reply buttons, show here.</div>'}</div></div>`, 'enquiries');
+}
+
+const projCover = (p) => (p.data && p.data.cardImage) || '';
+function projectsView() {
+  return shell(`<div class="head"><div><h1>Projects</h1><p>Each project gets its own page on the website.</p></div><a class="btn" href="#/projects/new">${ICONS.plus} Add project</a></div>
+    <div class="cards">${S.projects.map((p) => `<a class="pc" href="#/projects/${p.id}"><div class="pc__img" style="${bg(projCover(p))}">${projCover(p) ? '' : 'No cover yet'}</div>
+    <div class="pc__b"><b>${esc(p.title)}</b><span>${esc([p.data.category, p.data.year].filter(Boolean).join(' · '))}</span><br><span class="chip ${p.published ? 'chip--contacted' : ''}">${p.published ? 'On website' : 'Hidden'}</span></div></a>`).join('') || '<div class="empty"><b>No projects yet</b>Add your first one.</div>'}</div>`, 'projects');
+}
+
+function layoutBlock() {
+  const items = S.draft.data.gallery;
+  const tiles = items.map((g, i) => `<div class="lt lt--${g.size}" data-i="${i}"><div class="lt__img" style="${bg(g.src)}"></div>
+    <button type="button" class="lt__h" aria-label="Drag to move" title="Drag to move">⠿</button>
+    <div class="lt__bar"><button type="button" class="lt__sz ${g.size === 'full' ? 'on' : ''}" data-act="m-size" data-i="${i}" data-v="full">▭ Full width</button><button type="button" class="lt__sz ${g.size === 'half' ? 'on' : ''}" data-act="m-size" data-i="${i}" data-v="half">▯▯ Half (pairs up)</button>
+    <button type="button" class="lt__e" data-act="img-edit" data-f="gallery" data-i="${i}">✎ Edit</button><span class="lt__n">${i + 1}</span><button type="button" class="lt__x" data-act="m-del" data-f="gallery" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('');
+  return `<div data-media="gallery"><p class="hint">Drag a picture by its ⠿ handle to change the order. <b>Full width</b> runs across the whole page. Two <b>Half</b> pictures in a row sit side by side. The grid below is a live preview of the page.</p>
+    <div class="lgrid">${tiles}<label class="lt lt--add">+ Add pictures<input type="file" hidden multiple accept="image/*" data-act="m-add" data-f="gallery" data-multi="1" data-kind="image"></label></div></div>`;
+}
+function mediaBlock(name, multi, kind = 'image') {
+  if (name === 'gallery') return layoutBlock();
+  const items = multi ? (S.draft.data[name] || []) : (S.draft.data[name] ? [S.draft.data[name]] : []);
+  const thumbs = items.map((u, i) => `<div class="thumb ${kind === 'video' ? 'thumb--vid' : ''}" style="${kind === 'image' ? bg(u) : ''}">${kind === 'video' ? 'Video' : ''}
+    <button type="button" class="x" data-act="m-del" data-f="${name}" data-i="${i}" aria-label="Remove">✕</button>${kind === 'image' ? `<button type="button" class="e" data-act="img-edit" data-f="${name}" data-i="${multi ? i : -1}" aria-label="Edit picture">✎</button>` : ''}
+    ${multi && i > 0 ? `<button type="button" class="l" data-act="m-mv" data-f="${name}" data-i="${i}" data-d="-1" aria-label="Move earlier">‹</button>` : ''}
+    ${multi && i < items.length - 1 ? `<button type="button" class="r" data-act="m-mv" data-f="${name}" data-i="${i}" data-d="1" aria-label="Move later">›</button>` : ''}</div>`).join('');
+  const showAdd = multi || !items.length;
+  return `<div class="media" data-media="${name}">${thumbs}${showAdd ? `<label class="add">+ ${kind === 'video' ? 'Add video' : multi ? 'Add pictures' : 'Add picture'}<input type="file" hidden ${multi ? 'multiple' : ''} accept="${kind === 'video' ? 'video/*' : 'image/*'}" data-act="m-add" data-f="${name}" data-multi="${multi ? 1 : 0}" data-kind="${kind}"></label>` : ''}</div>`;
+}
+
+function projectForm(id) {
+  const isNew = id === 'new';
+  if (!S.draft || S.draft._id !== id) {
+    const p = isNew ? { title: '', published: true, sort_order: S.projects.length + 1, data: { year: String(new Date().getFullYear()), gallery: [], siteImages: [], videos: [] } } : structuredClone(S.projects.find((x) => x.id === id));
+    if (!p) return shell('<div class="empty"><b>Project not found</b></div>', 'projects');
+    p.data.gallery = (p.data.gallery || []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.siteImages ||= []; p.data.videos ||= []; p._id = id; S.draft = p;
+  }
+  const d = S.draft, D = d.data;
+  const fld = (label, name, opts = {}) => `<label class="f">${label}${opts.hint ? `<small>${opts.hint}</small>` : ''}${opts.area ? `<textarea class="in" data-f="${name}" ${opts.root ? 'data-root="1"' : ''}>${esc(opts.root ? d[name] : D[name])}</textarea>` : `<input class="in" data-f="${name}" ${opts.root ? 'data-root="1"' : ''} value="${esc(opts.root ? d[name] : D[name])}" ${opts.list ? `list="${opts.list}"` : ''}>`}</label>`;
+  return shell(`<a class="back" style="display:inline-flex" href="#/projects">${ICONS.back} Projects</a><div class="head"><h1>${isNew ? 'New project' : esc(d.title || 'Project')}</h1></div>
+  <form class="form" id="pf" novalidate>
+    <div class="sect" style="border:0;margin:0;padding:0">The basics</div>
+    ${fld('Project name', 'title', { root: 1 })}
+    <div class="two">${fld('Category', 'category', { list: 'cats' })}${fld('Type of work', 'type', { list: 'types' })}</div>
+    <datalist id="cats"><option>Residence</option><option>Retail</option><option>Workspace</option><option>Hospitality</option></datalist><datalist id="types"><option>Interior Design</option><option>Architecture</option><option>Architecture & Interiors</option></datalist>
+    <div class="two">${fld('Year', 'year')}${fld('Heading under the cover', 'heading', { hint: 'Optional. e.g. Interior Design & Retail' })}</div>
+    <div class="two">${fld('Segment', 'segment', { hint: 'Optional' })}${fld('Niche', 'niche', { hint: 'Optional' })}</div>
+    <label class="f">Cover picture <small>The picture on the home page card and at the top of the project page.</small></label>${mediaBlock('cardImage', false)}
+    ${fld('About the project', 'summary', { area: 1, hint: 'A few sentences. Leave a blank line between paragraphs.' })}
+    <div class="sect">Pictures<small>Add many at once. Under each picture, choose its layout (Full width or Half) and drag the ⠿ handle to set the order.</small></div>
+    <label class="f">More pictures of the project</label>${mediaBlock('gallery', true)}
+    <label class="f">Photos of us working at the site <small>These scroll sideways on the project page.</small></label>${mediaBlock('siteImages', true)}
+    <div class="sect">Client review<small>Shown after the pictures.</small></div>
+    <label class="f">Client's photo</label>${mediaBlock('reviewPhoto', false)}
+    ${fld("Client's review", 'reviewQuote', { area: 1 })}
+    <div class="two">${fld("Client's name", 'reviewName')}${fld("Client's role", 'reviewRole', { hint: 'e.g. Founder of Fashion Wonder' })}</div>
+    <div class="sect">Process video<small>Optional. Shown after the review.</small></div>${mediaBlock('videos', true, 'video')}
+    <div class="sect">Options</div>
+    <label class="tog"><input type="checkbox" data-f="published" data-root="1" ${d.published ? 'checked' : ''}> Show on website</label>
+    <p class="err" id="perr"></p>
+    <div class="savebar"><button class="btn" type="submit" id="psave">${isNew ? 'Add project' : 'Save changes'}</button><a class="btn btn--ghost" href="#/projects">Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-proj" style="margin-left:auto">Delete</button>'}</div>
+  </form>`, 'projects');
+}
+
+function reviewsView() {
+  return shell(`<div class="head"><div><h1>Reviews</h1><p>Client words shown on the home page.</p></div><a class="btn" href="#/reviews/new">${ICONS.plus} Add review</a></div>
+    <div class="list" style="max-width:760px">${S.reviews.map((r) => `<a class="row" style="grid-template-columns:44px 1fr auto" href="#/reviews/${r.id}"><div class="ava">${esc((r.name || '?')[0])}</div><div style="min-width:0"><div class="row__t">${esc(r.name)}</div><div class="row__s">${esc(r.quote)}</div></div><span class="chip ${r.published ? 'chip--contacted' : ''}">${r.published ? 'Live' : 'Hidden'}</span></a>`).join('') || '<div class="empty"><b>No reviews yet</b>Add your first one.</div>'}</div>`, 'reviews');
+}
+function reviewForm(id) {
+  const isNew = id === 'new';
+  if (!S.draft || S.draft._id !== id) {
+    const r = isNew ? { name: '', role: '', quote: '', photo: '', project: '', published: true, sort_order: S.reviews.length + 1 } : structuredClone(S.reviews.find((x) => x.id === id));
+    if (!r) return shell('<div class="empty"><b>Review not found</b></div>', 'reviews'); r._id = id; S.draft = r;
+  }
+  const d = S.draft;
+  const fld = (l, n, area) => `<label class="f">${l}${area ? `<textarea class="in" data-f="${n}" data-root="1">${esc(d[n])}</textarea>` : `<input class="in" data-f="${n}" data-root="1" value="${esc(d[n])}">`}</label>`;
+  d.data = d.data || {}; d.data.photo = d.photo || '';
+  return shell(`<a class="back" style="display:inline-flex" href="#/reviews">${ICONS.back} Reviews</a><div class="head"><h1>${isNew ? 'New review' : 'Edit review'}</h1></div>
+  <form class="form" id="rf" novalidate>${fld('Client\'s name', 'name')}${fld('Client\'s role', 'role')}${fld('Review', 'quote', 1)}${fld('Project it is about', 'project')}
+    <label class="f">Client's photo</label>${mediaBlock('photo', false)}
+    <label class="tog"><input type="checkbox" data-f="published" data-root="1" ${d.published ? 'checked' : ''}> Show on website</label><p class="err" id="perr"></p>
+    <div class="savebar"><button class="btn" type="submit">${isNew ? 'Add review' : 'Save changes'}</button><a class="btn btn--ghost" href="#/reviews">Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-rev" style="margin-left:auto">Delete</button>'}</div></form>`, 'reviews');
+}
+
+function settingsView() {
+  const ios = /iphone|ipad/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const supported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  const perm = 'Notification' in window ? Notification.permission : 'denied';
+  return shell(`<div class="head"><div><h1>Settings</h1></div></div><section class="panel" style="max-width:760px">
+    <div class="setrow"><div><b>Notifications on this device</b><p>${S.pushOn ? 'On. You will get a pop-up when someone sends an enquiry, or taps WhatsApp (that one is only a “you might have” alert), even when the dashboard is closed.' : 'Get a pop-up on this phone or laptop whenever someone sends an enquiry or taps WhatsApp. Turn it on once on each device you use.'}</p>
+      ${ios && !standalone ? '<p><b>On iPhone:</b> first tap Share, then Add to Home Screen, and open the dashboard from that icon. Then come back here.</p>' : ''}${!supported ? '<p class="err">This browser can’t show notifications.</p>' : ''}${perm === 'denied' && supported ? '<p class="err">Notifications are blocked. Allow them in the browser’s site settings, then try again.</p>' : ''}</div>
+      ${supported ? (S.pushOn ? '<button class="btn btn--ghost" data-act="push-off">Turn off</button><button class="btn btn--sage" data-act="push-test">Send a test</button>' : '<button class="btn" data-act="push-on">Turn on</button>') : ''}</div>
+    <div class="setrow"><div><b>Website content</b><p>Projects and reviews reach the website automatically a moment after you save. If a save ever says the website was not updated, tap this to send it again.</p></div>${DEMO ? '' : '<button class="btn btn--sage" data-act="publish-site">Update website now</button>'}</div>
+    <div class="setrow"><div><b>Install as an app</b><p>On a phone: browser menu → Add to Home Screen. On a laptop (Chrome or Edge): the install icon in the address bar. It then opens like an app.</p></div></div>
+    <div class="setrow" style="display:block"><b>Recent activity</b><p>Every change made here is recorded and cannot be edited or deleted.</p><ul class="act">${S.audit.map((a) => `<li><span>${esc(a.action === 'INSERT' ? 'Added' : a.action === 'DELETE' ? 'Deleted' : 'Changed')} ${esc(a.table_name.replace(/s$/, ''))}</span> <b>${esc((a.detail && a.detail.title) || '')}</b> <small>${when(a.at)}</small></li>`).join('') || '<li><small>Nothing yet.</small></li>'}</ul></div>
+    ${DEMO ? '<div class="setrow"><div><b>Demo mode</b><p>The dashboard is not connected to a database yet, so you are seeing sample data. Nothing you do here is saved. See SETUP-DASHBOARD.md to connect it.</p></div></div>' : `<div class="setrow"><div><b>Signed in</b><p>${esc(S.user || '')}</p></div><button class="btn btn--ghost" data-act="signout">Sign out</button></div>`}
+  </section>`, 'settings');
+}
+
+/* ================= router ================= */
+function render() {
+  const [a, b] = S.route; let h;
+  if (a === 'projects') h = b ? projectForm(b) : projectsView();
+  else if (a === 'reviews') h = b ? reviewForm(b) : reviewsView();
+  else if (a === 'settings') h = settingsView();
+  else h = enquiriesView(a === 'enquiries' ? b : undefined);
+  const keep = document.activeElement && document.activeElement.matches('[data-act="notes"]');
+  if (keep) return; // never re-render while she is typing a note
+  $('#app').innerHTML = h;
+  const n = unread() + dueCount(); document.title = (n ? `(${n}) ` : '') + 'Kavya Atelier · Dashboard';
+  if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  bindForms();
+}
+function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = null; window.scrollTo(0, 0); render(); }
+
+function bindForms() {
+  const pf = $('#pf'), rf = $('#rf'); const form = pf || rf; if (!form) return;
+  form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file') return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const d = S.draft, D = d.data, err = $('#perr'); err.textContent = '';
+    if (pf) {
+      const need = [[d.title.trim(), 'the project name'], [D.cardImage, 'a cover picture'], [(D.summary || '').trim(), 'the "About the project" text'], [D.gallery.length, 'at least one picture in "More pictures"']].find((x) => !x[0]);
+      if (need) { err.textContent = 'Please add ' + need[1] + ', so the project page looks complete.'; return; }
+    } else if (!d.name.trim() || !d.quote.trim()) { err.textContent = 'Please add the client’s name and the review.'; return; }
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      if (pf) {
+        const row = { title: d.title.trim(), slug: d.slug || slugify(d.title), published: !!d.published, sort_order: Number(d.sort_order) || 0, data: D };
+        if (d._id !== 'new') row.id = d._id;
+        const saved = await api.save('projects', row); upsertLocal('projects', saved);
+      } else {
+        const row = { name: d.name.trim(), role: d.role, quote: d.quote.trim(), photo: d.photo || (d.data && d.data.photo) || '', project: d.project, published: !!d.published, sort_order: Number(d.sort_order) || 0 };
+        if (d._id !== 'new') row.id = d._id; const saved = await api.save('reviews', row); upsertLocal('reviews', saved);
+      }
+      toast('Saved', DEMO ? 'Demo mode: not stored anywhere.' : 'It is now saved.'); location.hash = '#/' + (pf ? 'projects' : 'reviews');
+    } catch (x) { console.error(x); err.textContent = 'Could not save: ' + (x.message || x); btn.disabled = false; }
+  });
+}
+const upsertLocal = (t, row) => { const l = S[t], i = l.findIndex((x) => x.id === row.id); if (i >= 0) l[i] = row; else l.push(row); l.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)); };
+
+/* ================= actions (click / change) ================= */
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
+  const act = el.dataset.act, id = el.dataset.id;
+  try {
+    if (act === 'filter') { S.filter = el.dataset.v; render(); }
+    else if (act === 'publish-site') { el.disabled = true; const ok = await refreshSite(true); el.disabled = false; toast(ok ? 'Website updated' : 'Could not update the website', ok ? 'Visitors see the latest projects and reviews within a minute.' : (S.siteErr || ''), '', !ok); }
+    else if (act === 'status') {
+      const e = S.enquiries.find((x) => x.id === id), v = el.dataset.v; e.status = v;
+      if (v === 'contacted' && !e.follow_up_at) startPlan(e);                     // contacted: first reminder in 3 days, plan runs a month
+      else if (v === 'followup') { if (!e.follow_up_at) startPlan(e, 0); }        // marked for follow-up: due now
+      else if (v === 'closed' || v === 'new') e.follow_up_at = null;              // done (or reset): no more reminders
+      await api.save('enquiries', { id, status: e.status, ...planFields(e) }); render();
+    }
+    else if (act === 'followed-up') {
+      const e = S.enquiries.find((x) => x.id === id); e.follow_ups_done = (e.follow_ups_done || 0) + 1; e.status = 'contacted';
+      const next = Date.now() + GAP * DAY;
+      e.follow_up_at = next <= new Date(e.follow_up_until).getTime() + DAY ? new Date(next).toISOString() : null;   // stop after the month
+      await api.save('enquiries', { id, status: e.status, ...planFields(e) }); render();
+    }
+    else if (act === 'stop-plan') { const e = S.enquiries.find((x) => x.id === id); e.follow_up_at = null; await api.save('enquiries', { id, ...planFields(e) }); render(); }
+    else if (act === 'del-enq') { if (confirm('Delete this enquiry for good? This cannot be undone.')) { await api.del('enquiries', id); S.enquiries = S.enquiries.filter((x) => x.id !== id); location.hash = '#/enquiries'; } }
+    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { await api.del('projects', S.draft._id); S.projects = S.projects.filter((x) => x.id !== S.draft._id); location.hash = '#/projects'; } }
+    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { await api.del('reviews', S.draft._id); S.reviews = S.reviews.filter((x) => x.id !== S.draft._id); location.hash = '#/reviews'; } }
+    else if (act === 'm-del') { const f = el.dataset.f, D = S.draft.data, tgt = S.draft.data; if (Array.isArray(D[f])) D[f].splice(+el.dataset.i, 1); else { D[f] = ''; if (S.draft.photo !== undefined) S.draft.photo = ''; } refreshMedia(f); }
+    else if (act === 'm-mv') { const f = el.dataset.f, a = S.draft.data[f], i = +el.dataset.i, j = i + +el.dataset.d; [a[i], a[j]] = [a[j], a[i]]; refreshMedia(f); }
+    else if (act === 'img-edit') {
+      const f = el.dataset.f, i = +el.dataset.i, D = S.draft.data;
+      const cur = f === 'gallery' ? D.gallery[i].src : i >= 0 ? D[f][i] : D[f];
+      const file = await editImage(cur); if (!file) return;
+      toast('Saving picture…'); const url = await api.upload(file);
+      if (f === 'gallery') D.gallery[i].src = url; else if (i >= 0) D[f][i] = url; else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
+      refreshMedia(f); toast('Picture updated');
+    }
+    else if (act === 'm-size') { S.draft.data.gallery[+el.dataset.i].size = el.dataset.v; refreshMedia('gallery'); }
+    else if (act === 'push-on') await enablePush();
+    else if (act === 'push-off') await disablePush();
+    else if (act === 'push-test') { const r = await navigator.serviceWorker.ready; r.showNotification('Test notification', { body: 'This is how new enquiries will look.', icon: '/dashboard/icon-192.png', data: { url: '/dashboard/#/enquiries' } }); }
+    else if (act === 'signout') await sb.auth.signOut();
+  } catch (x) { console.error(x); toast('Something went wrong', x.message || String(x), '', true); }
+});
+document.addEventListener('change', async (ev) => {
+  const el = ev.target;
+  if (el.dataset.act === 'm-add') {
+    const f = el.dataset.f, multi = el.dataset.multi === '1', files = [...el.files]; if (!files.length) return;
+    const ad = el.closest('.add, .lt--add'); ad.classList.add('busy'); ad.firstChild.textContent = 'Uploading…';
+    try {
+      for (const file of files) {
+        if (file.size > 50 * 1024 * 1024) { toast('File too big', file.name + ' is over 50 MB.', '', true); continue; }
+        const url = await api.upload(file), D = S.draft.data;
+        if (f === 'gallery') D.gallery.push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
+      }
+    } catch (x) { console.error(x); toast('Upload failed', x.message || String(x), '', true); }
+    refreshMedia(f);
+  }
+});
+document.addEventListener('focusout', async (ev) => {
+  const el = ev.target; if (el.dataset && el.dataset.act === 'notes') {
+    try { const e = S.enquiries.find((x) => x.id === el.dataset.id); if (e && (e.notes || '') !== el.value) { e.notes = el.value; await api.save('enquiries', { id: e.id, notes: el.value }); toast('Note saved'); } } catch (x) { toast('Could not save note', x.message, '', true); }
+  }
+});
+function refreshMedia(f) {
+  const old = $(`[data-media="${f}"]`); if (!old) return;
+  const multi = !!old.querySelector('input[data-multi="1"]') || Array.isArray(S.draft.data[f]);
+  const kind = old.querySelector('input[data-kind="video"]') || f === 'videos' ? 'video' : 'image';
+  if (f === 'gallery') { old.outerHTML = layoutBlock(); return; }
+  const tmp = document.createElement('div'); tmp.innerHTML = mediaBlock(f, multi, kind); old.replaceWith(tmp.firstElementChild);
+}
+
+/* drag to reorder the gallery tiles (mouse and touch) */
+document.addEventListener('pointerdown', (ev) => {
+  const h = ev.target.closest('.lt__h'); if (!h) return; ev.preventDefault();
+  const grid = h.closest('.lgrid'), tile = h.closest('.lt'); tile.classList.add('lt--drag'); try { h.setPointerCapture(ev.pointerId); } catch {}
+  const move = (e) => {
+    if (e.clientY < 90) scrollBy(0, -14); else if (e.clientY > innerHeight - 130) scrollBy(0, 14);
+    const over = document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.classList && n.classList.contains('lt') && n !== tile && !n.classList.contains('lt--add') && grid.contains(n));
+    if (!over) return; const kids = [...grid.children];
+    grid.insertBefore(tile, kids.indexOf(tile) < kids.indexOf(over) ? over.nextSibling : over);
+  };
+  const up = () => {
+    h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+    const order = [...grid.querySelectorAll('.lt[data-i]')].map((n) => +n.dataset.i), g = S.draft.data.gallery;
+    S.draft.data.gallery = order.map((i) => g[i]); refreshMedia('gallery');
+  };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+
+/* ================= notifications ================= */
+const b64 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+async function enablePush() {
+  if (DEMO) { toast('Demo mode', 'Connect the database first, then notifications can be turned on.'); return; }
+  if (!C.vapidPublicKey) { toast('Not set up yet', 'The notification key is missing in config.js.', '', true); return; }
+  const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Notifications are off', 'Allow them in the browser to get alerts.', '', true); render(); return; }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(C.vapidPublicKey) });
+  const { error } = await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, subscription: sub.toJSON(), label: navigator.userAgent.slice(0, 120) }, { onConflict: 'endpoint' });
+  if (error) throw error; S.pushOn = true; toast('Notifications are on', 'You will be alerted on this device.'); render();
+}
+async function disablePush() {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  S.pushOn = false; render();
+}
+async function checkPush() { try { const r = await navigator.serviceWorker.ready, s = await r.pushManager.getSubscription(); S.pushOn = !!s && Notification.permission === 'granted'; } catch { S.pushOn = false; } }
+
+function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .5); } catch {} }
+function gotEnquiry(e) {
+  if (S.enquiries.some((x) => x.id === e.id)) return; S.enquiries.unshift(e);
+  const wa = e.source === 'whatsapp';
+  toast(wa ? 'You might have a WhatsApp enquiry' : e.kind === 'vendor' ? 'New vendor enquiry' : 'New client enquiry', wa ? (e.project ? 'Someone tapped WhatsApp on ' + e.project + '. Check your WhatsApp.' : 'Someone tapped WhatsApp. Check your WhatsApp.') : [e.name, e.type || e.supply].filter(Boolean).join(' · '), '#/enquiries/' + e.id);
+  beep(); render();
+}
+
+/* ================= boot ================= */
+async function load() {
+  [S.enquiries, S.projects, S.reviews] = await Promise.all([api.list('enquiries'), api.list('projects'), api.list('reviews')]);
+  try { S.audit = DEMO ? demoDb.audit_log : (await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(25)).data || []; } catch { S.audit = []; }
+}
+async function start() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dashboard/sw.js', { scope: '/dashboard/' }).catch(() => {});
+  await checkPush();
+  window.addEventListener('hashchange', route);
+  if (DEMO) { await load(); route(); setTimeout(() => gotEnquiry({ id: 'live1', created_at: new Date().toISOString(), source: 'form', kind: 'client', name: 'Demo: a new enquiry arrives', type: 'Home', location: 'Chennai', message: 'This is how a live enquiry will pop up.', status: 'new' }), 6000); return; }
+  const m = await import('/dashboard/vendor/supabase.js');
+  sb = m.createClient(C.supabaseUrl, C.supabaseAnonKey);
+  let live = false, recovering = /type=recovery/.test(location.hash);
+  const enter = async (session) => {
+    if (recovering) return;
+    if (!session) { live = false; loginView(); return; }
+    S.user = session.user.email; if (live) return; live = true;
+    try { await load(); } catch (x) { console.error(x); $('#app').innerHTML = '<main class="login"><div class="login__box"><b>Could not load the dashboard.</b><p class="err">' + esc(x.message || x) + '</p><p>Check that schema.sql was run in Supabase.</p></div></main>'; return; }
+    route();
+    sb.channel('enq').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'enquiries' }, (p) => gotEnquiry(p.new)).subscribe();
+    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.enquiries = await api.list('enquiries'); render(); } catch {} } });
+  };
+  // sign out after 60 minutes without use, and after 12 hours in any case
+  const IDLE = 60 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, born = Date.now(); let last = Date.now();
+  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((t) => addEventListener(t, () => { last = Date.now(); }, { passive: true, capture: true }));
+  setInterval(async () => { if (!live) return; if (Date.now() - last > IDLE || Date.now() - born > MAX) { await sb.auth.signOut(); loginView('You were signed out to keep the dashboard safe. Please sign in again.'); } }, 30000);
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; live = false; recoveryView(); return; } if (ev === 'SIGNED_OUT') { recovering = false; live = false; S.enquiries = []; S.projects = []; S.reviews = []; S.audit = []; loginView(); return; } enter(s); });
+  enter((await sb.auth.getSession()).data.session);
+}
+start();

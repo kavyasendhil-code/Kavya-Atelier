@@ -4,12 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Enquiry — Kavya Atelier</title>
+  <meta name="description" content="Tell Kavya Atelier about your space, or get in touch as a vendor. We reply within one working day." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/ka-mark.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,0..100,0..1;1,9..144,300..700,0..100,0..1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/enquiry-page.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="venom" x="-30%" y="-80%" width="160%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs></svg>
   <header class="eq-top">
     <a class="eq-logo" href="/" aria-label="Kavya Atelier home"><img src="/ka-mark.png" alt="KA" /></a>
     <a class="eq-back" href="/#enquiry">&larr; Back to site</a>
@@ -37,6 +41,7 @@
       <fieldset data-for="client">
         <legend>What are we designing?</legend>
         <div class="eq-chips" data-name="type"><label><input type="radio" name="type" value="Home"><span>Home</span></label><label><input type="radio" name="type" value="Apartment"><span>Apartment</span></label><label><input type="radio" name="type" value="Villa"><span>Villa</span></label><label><input type="radio" name="type" value="Office"><span>Office</span></label><label><input type="radio" name="type" value="Retail / Hospitality"><span>Retail / Hospitality</span></label><label><input type="radio" name="type" value="Other"><span>Other</span></label></div>
+        <label class="eq-field eq-other eq-other--client" hidden><span>So, what are we designing?</span><input type="text" name="typeother" placeholder="e.g. Clinic, school, restaurant, gym…" /><em class="eq-err">Please tell us what it is.</em></label>
       </fieldset>
       <fieldset data-for="client">
         <legend>Approx. budget <small>optional</small></legend>
@@ -70,14 +75,15 @@
         <label class="eq-field"><span id="eqMsgLbl">Anything else? <small>optional</small></span><textarea name="msg" rows="2" id="eqMsg" placeholder="Location, size, style you like…"></textarea></label>
       </fieldset>
       <div class="eq-send">
-        <button class="eq-btn eq-btn--wa" type="submit" id="eqSend">Send enquiry &rarr;</button>
+        <button class="eq-btn eq-btn--wa" type="submit" id="eqSend"><span class="eq-sw"><span class="eq-sw__a">Send enquiry</span><span class="eq-sw__b">&rarr;</span></span></button>
         <a class="eq-btn eq-btn--mail" id="eqWa" href="https://wa.me/916385159722" target="_blank" rel="noopener">or message us on WhatsApp</a>
       </div>
       <p class="eq-note" id="eqNote" role="status" aria-live="polite">We reply within one working day. Your details are sent to Kavya Atelier and saved so we can reach you.</p>
+      <p class="eq-consent">By sending this you agree that we may use these details to reply to you. Read our <a href="/privacy.html">privacy notice</a>.</p>
       <p class="eq-hp" aria-hidden="true"><label>Leave empty <input type="text" name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
     </form>
     <form name="enquiry" data-netlify="true" netlify-honeypot="bot-field" hidden>
-      <input name="type" /><input name="budget" /><input name="timeline" /><input name="location" /><input name="area" /><input name="company" /><input name="name" /><input name="phone" /><input name="email" /><input name="msg" /><input name="bot-field" />
+      <input name="type" /><input name="typeother" /><input name="budget" /><input name="timeline" /><input name="location" /><input name="area" /><input name="company" /><input name="name" /><input name="phone" /><input name="email" /><input name="msg" /><input name="bot-field" />
     </form>
     <form name="vendor" data-netlify="true" netlify-honeypot="bot-field" hidden>
       <input name="supply" /><input name="other" /><input name="company" /><input name="name" /><input name="phone" /><input name="email" /><input name="msg" /><input name="bot-field" />

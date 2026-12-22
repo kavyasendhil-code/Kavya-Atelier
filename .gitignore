@@ -1,6 +1,20 @@
-﻿node_modules
+node_modules
 dist
 .vite
 *.log
 .DS_Store
 public/colour-demo.html
+.backup/
+chat-history.md
+review.md
+test-reports/
+.env
+.env.*
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.key
+Kavya-Atelier-Design-Spec.pdf
+
+# original artwork (large PNGs); the site serves the compressed WebP copies in public/reviews
+design-sources/

@@ -688,7 +688,7 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .ftr__col p { margin: 0; color: color-mix(in oklab, var(--page) 78%, transparent); }
 .ftr__col a, .ftr__mail { position: relative; display: block; overflow: hidden; line-height: 1.5; }
 .ftr__col a span, .ftr__mail span { display: block; transition: transform .45s cubic-bezier(.22,.84,.3,1); color: color-mix(in oklab, var(--page) 78%, transparent); }
-.ftr__col a span::after, .ftr__mail span::after { content: attr(data-t); position: absolute; left: 0; top: 100%; color: var(--page); }
+.ftr__col a span::after, .ftr__mail span::after { content: attr(data-t); position: absolute; left: 0; top: 100%; padding-top: 7px; color: var(--page); }
 .ftr__col a:hover span, .ftr__mail:hover span { transform: translateY(-100%); }
 .ftr__mail { width: fit-content; font-size: 14px; letter-spacing: .06em; border-bottom: 1px solid color-mix(in oklab, var(--page) 35%, transparent); }
 /* scene: skyline above, wordmark standing on the ground line */
@@ -828,7 +828,7 @@ html.menu-open .nav { color: var(--ink); }
 .ftr__logo { display: block; width: 100%; aspect-ratio: 1470 / 696; background: #ebebe8; -webkit-mask: url('/logo.svg') center / contain no-repeat; mask: url('/logo.svg') center / contain no-repeat; }
 /* over the footer the KA logo slides away with the rest of the navbar, so it doesn't sit on the big wordmark */
 .nav__logo { transition: transform .5s cubic-bezier(.22,.84,.3,1), opacity .4s; }
-.nav.logo-away .nav__logo { transform: translateY(calc(-100% - 36px)); }
+/* the logo now stays visible over the footer (it used to slide away) */
 html.menu-open .nav .nav__logo { transform: none; }
 
 /* footer columns: use the room on wide screens (bigger type, icons and spacing) */
@@ -861,13 +861,84 @@ html.menu-open .nav .nav__logo { transform: none; }
 
 .services { margin-top: calc(var(--hero-overlap, 1) * -100svh); }
 
-/* navbar: white over the hero, the hero's teal once you scroll past it (light mode) */
-html:not(.dark) .nav .ct-bar, html:not(.dark) .nav .nav__mail, html:not(.dark) .nav .nav__theme {
+/* navbar: white over the hero, the hero's teal once you scroll past it (both modes) */
+html .nav .ct-bar, html .nav .nav__mail, html .nav .nav__theme {
   -webkit-backdrop-filter: none; backdrop-filter: none; transition: background .45s ease, box-shadow .45s ease;
 }
-html:not(.dark) .nav.on-hero .ct-bar, html:not(.dark) .nav.on-hero .nav__mail, html:not(.dark) .nav.on-hero .nav__theme {
+html .nav.on-hero .ct-bar, html .nav.on-hero .nav__mail, html .nav.on-hero .nav__theme {
   background: #fff; box-shadow: 0 8px 26px -8px rgba(12, 31, 28, .22), 0 2px 6px rgba(12, 31, 28, .08);
 }
-html:not(.dark) .nav:not(.on-hero) .ct-bar, html:not(.dark) .nav:not(.on-hero) .nav__mail, html:not(.dark) .nav:not(.on-hero) .nav__theme {
+html .nav:not(.on-hero) .ct-bar, html .nav:not(.on-hero) .nav__mail, html .nav:not(.on-hero) .nav__theme {
   background: var(--night); box-shadow: 0 8px 26px -8px rgba(12, 31, 28, .30), 0 2px 6px rgba(12, 31, 28, .10);
 }
+
+/* light mode: the footer takes the hero's sage ground */
+html:not(.dark) .ftr { --ink: #94C4B8; --page: #0c1f1c; --night: #2f6b5e; border-top: 0; }
+html:not(.dark) .ftr__logo { background: #ffffff; }
+html:not(.dark) .ftr__art img { mix-blend-mode: multiply; }
+
+/* dark mode navbar is the same as light mode (white over the hero, teal after it); icons and labels stay dark on it */
+.dark .nav .ct-bar { --ct-acc: #0c1f1c; --ct-edge: color-mix(in srgb, #0c1f1c 16%, transparent); --ct-rim: color-mix(in srgb, #0c1f1c 20%, transparent); --ct-shade: rgba(12, 31, 28, .16); }
+.dark .nav .nav__mail, .dark .nav .nav__theme, .dark .nav .nav__menu { color: #0c1f1c; }
+
+/* Services card buttons: liquid arrow - a liquid circle grows out of the arrow chip and floods the pill */
+.scard__btn { position: relative; overflow: hidden; isolation: isolate; }
+.scard__btn::before { content: ''; position: absolute; z-index: -1; right: 6px; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; background: #ece9e1; transform: scale(0); transition: transform .7s cubic-bezier(.65, 0, .25, 1), border-radius .7s; }
+.scard__btn:hover::before { transform: scale(9); }
+.scard__btn, .scard__btn:hover { transition: color .35s .12s, transform .3s; }
+.scard__btn:hover { color: #111; }
+.scard__btn:active { transform: scale(.97); }
+@media (max-width: 800px) { .scard__btn::before { width: 30px; height: 30px; margin-top: -15px; right: 5px; } }
+
+/* Process button: dock - it grows and lifts as the cursor comes near, like an icon in a dock (--near is set from the pointer distance) */
+.process__cta { transform: translateY(calc(var(--near, 0) * -6px)) scale(calc(1 + var(--near, 0) * .22)); transform-origin: 50% 100%; will-change: transform; transition: background .25s, color .25s, border-color .25s; }
+
+
+/* ---- motion tips applied ---- */
+/* button press: every button dips on press (anticipation / exaggerated feedback) */
+.nav__cta:active, .process__cta:active, .enq__mail:active, .ow-pill:active, .rl-pill:active, .ftr__top-btn:active, .nav__theme:active, .nav__mail:active { transform: scale(.94); transition-duration: .1s; }
+/* magnetic buttons use the separate `translate` property so they never fight the hover transforms */
+.enq__mail, .ftr__top-btn, .nav__theme, .nav__mail { translate: var(--mx, 0) var(--my, 0); }
+/* text contrast: the quiet navbar labels were too faint on the teal */
+.ct-glyph .ct-line { color: color-mix(in srgb, var(--ct-acc) 78%, transparent); }
+/* tabular numbers so counters and the clock never jiggle */
+.process__count, .scard__n, .ftr__clock, .rl-top, .rl-bottom, .eq-fact b, .pill { font-variant-numeric: tabular-nums; }
+/* headlines wrap evenly instead of leaving one lonely word */
+h1, h2, h3, .scard__t, .eq-title, .ow-title, .wp-title, .enq__title, .ftr__tag { text-wrap: balance; }
+
+/* bigger tap areas for footer links (padding only, the look stays the same) */
+/* the padding sits on the text, not the link, so the hidden hover copy below each word stays clipped */
+.ftr__col a, .ftr__mail { padding-block: 0; }
+.ftr__col a span, .ftr__mail span { padding-block: 7px; }
+
+/* ---- phone bottom dock (below 1024 px) ---- */
+.mdock { display: none; }
+@media (max-width: 1023px) {
+  .mdock { position: fixed; z-index: 35; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 999px; background: #94C4B8; box-shadow: 0 12px 30px -8px rgba(12,31,28,.45), 0 2px 8px rgba(12,31,28,.15); max-width: calc(100vw - 20px); transition: transform .5s cubic-bezier(.22,1,.36,1); }
+  .mdock a, .mdock button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #0c1f1c; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .3s, transform .15s; }
+  .mdock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mdock a.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14); width: 52px; }
+  .mdock a:active, .mdock button:active { transform: scale(.92); }
+  .mdock__theme { margin-left: 4px; border-left: 1px solid rgba(12,31,28,.2) !important; border-radius: 0 999px 999px 0 !important; width: 46px !important; }
+  .mdock .moon { display: none; }
+  .dark .mdock .sun { display: none; } .dark .mdock .moon { display: block; }
+  html.menu-open .mdock, html.intro-lock .mdock { transform: translate(-50%, 140%); }
+  .ftr { padding-bottom: 84px; }
+}
+/* the burger: always visible (dark mode had made its lines dark on dark) */
+.nav .nav__menu { background: #94C4B8; color: #0c1f1c; backdrop-filter: none; box-shadow: 0 8px 22px -8px rgba(12,31,28,.35); }
+html:not(.dark) .nav.on-hero .nav__menu { background: #fff; }
+
+/* dock away / back */
+.mdock-hint { display: none; }
+@media (max-width: 1023px) {
+  .mdock--away { transform: translate(-50%, 160%); pointer-events: none; }
+  .mdock { transition: transform .45s cubic-bezier(.22,.84,.3,1); }
+  .mdock-hint { display: block; position: fixed; z-index: 34; left: 50%; bottom: max(7px, env(safe-area-inset-bottom)); width: 44px; height: 4px; margin-left: -22px; border-radius: 4px; background: #94C4B8; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .mdock-hint.on { opacity: .85; }
+}
+
+/* theme switch: the old and new page are stacked, and the new one is revealed by a growing circle (set in main.js) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }

@@ -26,3 +26,4 @@
   .ow-grid { grid-template-columns: 1fr; }
   .ow-pill { padding: 12px 20px; font-size: 14px; }
 }
+.ow-back { display: inline-block; padding-block: 10px; }

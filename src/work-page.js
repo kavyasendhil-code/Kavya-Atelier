@@ -1,4 +1,6 @@
 import gsap from 'gsap';
+import { trackWhatsApp } from './lead.js';
+trackWhatsApp(() => document.title.replace(/ — Kavya Atelier.*/, ''));
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { projects } from './projects.js';
@@ -42,18 +44,22 @@ if (!project) {
     <h1 class="wp-title"><span class="wp-title__line"><span>NOT FOUND</span></span></h1></header>`;
 } else {
   document.title = `${project.title} — Kavya Atelier`;
+  const md = document.querySelector('meta[name=description]'); if (md && project.summary) md.content = String(project.summary).replace(/\s+/g, ' ').slice(0, 155);
   const wa = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(
     `Hey! I saw the ${project.title} project on your website and I'd like to know more about it: the budget, timeline and how you worked on it. Could you share the details?`);
   const paras = String(project.summary).split(/\r?\n\s*\r?\n/).map((x) => `<p>${esc(x.trim())}</p>`).join('');
 
   // layout comes from each picture's shape: wide pictures run full width, tall or square ones sit two side by side
-  const shots = [].concat(project.gallery || []).map(pic).filter(Boolean);
+  // A picture can be a plain path (layout decided automatically) or { src, size: 'full' | 'half' } chosen by Kavya in the dashboard.
+  const items = [].concat(project.gallery || []).map((g) => (typeof g === 'string' ? { src: g } : { src: g && (g.src || g.image), size: g && g.size })).filter((g) => g.src && pic(g.src));
+  const shots = items.map((g) => pic(g.src));
   const ratios = await Promise.all(shots.map(dims));
-  const fig = (src, ar) => `<figure class="wp-fig" style="--ar: ${ar}"><img src="${esc(src)}" alt="" /></figure>`;
+  const choice = items.map((g) => g.size);
+  const isHalf = (i) => (choice[i] ? choice[i] === 'half' : ratios[i] < 1.25);
+  const fig = (src, ar) => `<figure class="wp-fig" style="--ar: ${ar}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></figure>`;
   let gallery = '';
   for (let i = 0; i < shots.length; i++) {
-    const wide = ratios[i] >= 1.25;
-    if (!wide && i + 1 < shots.length && ratios[i + 1] < 1.25) {
+    if (isHalf(i) && i + 1 < shots.length && isHalf(i + 1)) {
       gallery += `<div class="wp-pair">${fig(shots[i], '900 / 760')}${fig(shots[i + 1], '900 / 760')}</div>`; i++;
     } else gallery += fig(shots[i], Math.min(1.9, Math.max(1.33, ratios[i])).toFixed(3));
   }
@@ -77,7 +83,7 @@ if (!project) {
 
   // process video
   const vids = [...[].concat(project.videos || []).map((x) => (typeof x === 'string' ? x : x && x.url)), project.videoUrl].map(videoHtml).filter(Boolean);
-  const video = vids.length ? `<section class="wp-video"><h2 class="wp-h2">The process</h2>${vids.join('')}</section>` : '';
+  const video = `<section class="wp-video"><h2 class="wp-h2">The process</h2>${vids.length ? vids.join('') : '<div class="wp-video__frame wp-video__ph"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg><span>Process video coming soon</span></div>'}</section>`;
 
   const others = projects.filter((x) => x.slug !== project.slug).slice(0, 6);
   const related = others.length ? `<section class="wp-related">
@@ -86,7 +92,7 @@ if (!project) {
           <button class="wp-arrow" data-dir="-1" aria-label="Previous">${back.replace('width="18" height="18"', 'width="20" height="20"')}</button>
           <button class="wp-arrow" data-dir="1" aria-label="Next">${next}</button>
         </div></div>
-      <div class="wp-related__row">${others.map((x) => `<a href="${x.href}" class="wp-rel"><img src="${esc(x.cardImage)}" alt="" /><span>${esc(x.title)}</span></a>`).join('')}</div>
+      <div class="wp-related__row">${others.map((x) => `<a href="${x.href}" class="wp-rel"><img src="${esc(x.cardImage)}" alt="" loading="lazy" decoding="async" /><span>${esc(x.title)}</span></a>`).join('')}</div>
     </section>` : '';
 
   root.innerHTML = `
@@ -137,19 +143,19 @@ if (!reduced) {
 
   // summary text rises in
   gsap.from('.wp-cat, .wp-copy > *, .wp-meta > *', {
-    y: 36, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.08,
+    y: 36, opacity: 0, duration: 0.65, ease: 'power3.out', stagger: 0.06,
     scrollTrigger: { trigger: '.wp-summary', start: 'top 80%' },
   });
 
   // gallery: each image rises in, and its picture drifts slightly inside the frame
   gsap.utils.toArray('.wp-fig').forEach((fig) => {
-    gsap.from(fig, { y: 80, opacity: 0, duration: 1.2, ease: 'power3.out',
+    gsap.from(fig, { y: 80, opacity: 0, duration: 0.7, ease: 'power3.out',
       scrollTrigger: { trigger: fig, start: 'top 90%' } });
     gsap.fromTo(fig.querySelector('img'), { scale: 1.12, yPercent: -4 }, { scale: 1, yPercent: 4, ease: 'none',
       scrollTrigger: { trigger: fig, start: 'top bottom', end: 'bottom top', scrub: true } });
   });
 
-  gsap.from('.wp-related__head, .wp-rel', { y: 40, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.1,
+  gsap.from('.wp-related__head, .wp-rel', { y: 40, opacity: 0, duration: 0.6, ease: 'power3.out', stagger: 0.07,
     scrollTrigger: { trigger: '.wp-related', start: 'top 85%' } });
 }
 

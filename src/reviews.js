@@ -1,40 +1,51 @@
 import gsap from 'gsap';
 import './reviews-rolls.css';
+import { content } from './data.js';
 
 /* Reviews as rolled architectural drawing sheets. Tap a roll and it unrolls into a drawing sheet holding the review
    (project photo, quote, name, title block). Pure CSS motion; this file only builds the markup and flips states. */
 
 // Placeholder client reviews: swap the copy for real testimonials.
-const volumes = [
-  { key: 'r0', sheet: '01', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+const sampleVolumes = [
+  { key: 'r0', sheet: '01', roll: '/reviews/roll-one.webp', sheet_img: '/reviews/sheet-one.webp', photo: '/reviews/cover-one.jpg',
     title: 'The Hillside Retreat', client: 'Priya & Arjun M.', role: 'Homeowners', project: 'The Hillside Retreat', type: 'Residential · Landscape',
     quote: 'Every room opens to the hill. We stopped noticing the walls and started noticing the view, exactly as they promised.' },
-  { key: 'r1', sheet: '02', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+  { key: 'r1', sheet: '02', roll: '/reviews/roll-three.webp', sheet_img: '/reviews/sheet-three.webp', photo: '/reviews/cover-three.jpg',
     title: 'Fashion Wonder', client: 'Anita & Rahul S.', role: 'Homeowners', project: 'Fashion Wonder', type: 'Residential · Architecture',
     quote: 'They listened before they drew a single line. Our home now moves with the day, and the courtyard is the one place we never want to leave.' },
-  { key: 'r2', sheet: '03', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+  { key: 'r2', sheet: '03', roll: '/reviews/roll-one.webp', sheet_img: '/reviews/sheet-one.webp', photo: '/reviews/cover-one.jpg',
     title: 'The Terrace Home', client: 'Karthik R.', role: 'Homeowner', project: 'The Terrace Home', type: 'Residential · Interiors',
     quote: 'Deadlines held, details sharp. Handing over the keys felt like receiving a finished piece of furniture, not a building site.' },
-  { key: 'r3', sheet: '04', roll: '/reviews/roll-two.png', sheet_img: '/reviews/sheet-two.png', photo: '/reviews/cover-two.jpg',
+  { key: 'r3', sheet: '04', roll: '/reviews/roll-two.webp', sheet_img: '/reviews/sheet-two.webp', photo: '/reviews/cover-two.jpg',
     title: 'Studio Residence', client: 'Meera K.', role: 'Homeowner', project: 'Studio Residence', type: 'Interiors · Furniture · Light',
     quote: 'Every material was chosen with intent. Guests notice the calm the moment they walk in.' },
-  { key: 'r4', sheet: '05', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+  { key: 'r4', sheet: '05', roll: '/reviews/roll-three.webp', sheet_img: '/reviews/sheet-three.webp', photo: '/reviews/cover-three.jpg',
     title: 'The Garden Villa', client: 'Vikram & Sana D.', role: 'Homeowners', project: 'The Garden Villa', type: 'Villa · Landscape · Craft',
     quote: 'We asked for a villa that opens to the garden. The line between inside and out has quietly disappeared.' },
-  { key: 'r5', sheet: '06', roll: '/reviews/roll-one.png', sheet_img: '/reviews/sheet-one.png', photo: '/reviews/cover-one.jpg',
+  { key: 'r5', sheet: '06', roll: '/reviews/roll-one.webp', sheet_img: '/reviews/sheet-one.webp', photo: '/reviews/cover-one.jpg',
     title: 'The Loft Studio', client: 'Deepa N.', role: 'Founder', project: 'The Loft Studio', type: 'Commercial · Interiors',
     quote: 'Our team walks in each morning and breathes out. The studio feels designed for the work we actually do.' },
-  { key: 'r6', sheet: '07', roll: '/reviews/roll-three.png', sheet_img: '/reviews/sheet-three.png', photo: '/reviews/cover-three.jpg',
+  { key: 'r6', sheet: '07', roll: '/reviews/roll-three.webp', sheet_img: '/reviews/sheet-three.webp', photo: '/reviews/cover-three.jpg',
     title: 'The Courtyard Café', client: 'Suresh & Lakshmi P.', role: 'Owners', project: 'The Courtyard Café', type: 'Hospitality · Architecture',
     quote: 'Customers photograph the ceiling before they order. That tells you everything about the care in this space.' },
 ];
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// Real reviews from the dashboard, shown on the rolled sheets (the roll artwork cycles through the three designs).
+const ART = [['roll-one', 'sheet-one', 'cover-one'], ['roll-two', 'sheet-two', 'cover-two'], ['roll-three', 'sheet-three', 'cover-three']];
+const shipped = Object.values(import.meta.glob('/content/reviews.json', { eager: true, import: 'default' }))[0];   // written at build time from the real published reviews
+const rows = content ? content.reviews : (Array.isArray(shipped) ? shipped : null);
+const volumes = rows ? rows.map((r, i) => {
+  const [roll, sheet, cover] = ART[i % ART.length];
+  return { key: 'r' + i, sheet: String(i + 1).padStart(2, '0'), roll: `/reviews/${roll}.webp`, sheet_img: `/reviews/${sheet}.webp`,
+    photo: r.photo || `/reviews/${cover}.jpg`, title: r.project || r.name, client: r.name, role: r.role || '', project: r.project || '', type: '', quote: r.quote };
+}) : sampleVolumes;
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function markup() {
   const rolls = volumes.map((v, i) => `
-    <button class="rl-item" type="button" data-key="${v.key}" style="--o:${i - 3}" aria-label="Unroll review: ${esc(v.title)}">
-      <span class="rl-roll" aria-hidden="true"><img class="rl-img-l" src="${v.roll}" alt="" loading="lazy" /><img class="rl-img-d" src="${v.roll.replace('.png', '-dark.png')}" alt="" loading="lazy" /></span>
+    <button class="rl-item" type="button" data-key="${v.key}" style="--o:${i - (volumes.length - 1) / 2}" aria-label="Unroll review: ${esc(v.title)}">
+      <span class="rl-roll" aria-hidden="true"><img class="rl-img-l" src="${v.roll}" alt="" loading="lazy" /><img class="rl-img-d" src="${v.roll.replace('.webp', '-dark.webp')}" alt="" loading="lazy" /></span>
     </button>`).join('');
 
   return `
@@ -66,6 +77,7 @@ function markup() {
 export function initReviews({ lenis } = {}) {
   const root = document.getElementById('reviews');
   if (!root) return;
+  if (!volumes.length) { root.hidden = true; return; }   // no published reviews yet: no empty section
   root.className = 'rl';
   root.setAttribute('aria-label', 'Client reviews');
   root.innerHTML = markup();
@@ -82,7 +94,7 @@ export function initReviews({ lenis } = {}) {
   const rolls = items.map((it) => it.querySelector('.rl-roll'));
   if (reduced.matches) root.classList.add('rl-in');
   else {
-    gsap.set(rolls, { '--rise': '90svh', '--rise-r': (i) => (i - 3) * 5 + 'deg' });
+    gsap.set(rolls, { '--rise': '90svh', '--rise-r': (i) => (i - (volumes.length - 1) / 2) * 5 + 'deg' });
     new IntersectionObserver(([e], io) => {
       if (!e.isIntersecting) return;
       io.disconnect();
@@ -98,10 +110,10 @@ export function initReviews({ lenis } = {}) {
     current = item;
     const start = volumes.indexOf(v);
     const order = volumes.map((_, k) => volumes[(start + k) % volumes.length]);
-    const card = (r) => `<article class="rl-card"><figure><img src="${r.photo}" alt="" /></figure>
+    const card = (r) => `<article class="rl-card"><figure><img src="${esc(r.photo)}" alt="" /></figure>
       <p class="rl-kicker">${esc(r.project)}</p>
       <blockquote>${esc(r.quote)}</blockquote>
-      <p class="rl-name">${esc(r.client)}</p><p class="rl-role">${esc(r.role)} · ${esc(r.type)}</p></article>`;
+      <p class="rl-name">${esc(r.client)}</p><p class="rl-role">${[r.role, r.type].filter(Boolean).map(esc).join(' · ')}</p></article>`;
     const html = order.map(card).join('');
     $('#rlTrack').innerHTML = html + html;   // doubled so the loop is seamless
     // one review fills the whole sheet, holds, then the next slides in; the doubled track makes the loop endless

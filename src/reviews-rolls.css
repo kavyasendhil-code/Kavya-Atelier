@@ -203,9 +203,10 @@
 .rl-marq:hover .rl-track { animation-play-state: paused; }
 @media (max-width: 800px) {
   .rl-card { width: calc(94vw - 40px); grid-template-columns: 1fr; grid-template-rows: 38% auto auto auto auto; padding: 56px 22px 70px; row-gap: 0; align-content: start; }
-  .rl-card figure { grid-column: 1; grid-row: 1; margin-bottom: 18px; }
+  .rl-card figure { grid-column: 1; grid-row: 1; margin-bottom: 30px; }
   .rl-card > :not(figure) { grid-column: 1; }
-  .rl-card .rl-kicker { grid-row: 2; } .rl-card blockquote { grid-row: 3; font-size: 18px; } .rl-card .rl-name { grid-row: 4; } .rl-card .rl-role { grid-row: 5; }
+  .rl-card .rl-kicker { grid-row: 2; margin: 0 0 10px; padding-top: 26px; line-height: 1.4; }
+  .rl-card blockquote { margin-top: 0; } .rl-card blockquote { grid-row: 3; font-size: 18px; } .rl-card .rl-name { grid-row: 4; } .rl-card .rl-role { grid-row: 5; }
 }
 @keyframes rlStep { to { transform: translateX(-50%); } }
 
@@ -220,7 +221,7 @@
 .rl-stage { filter: none; }
 .rl-sheet { box-shadow: 0 24px 46px rgba(0, 0, 0, .16); }
 .rl-rod { width: 32px; margin: 0; border-radius: 0; box-shadow: none; mix-blend-mode: multiply;
-  background: url('/reviews/pole.png') center / 260% 100% no-repeat; filter: contrast(1.08); }
+  background: none; }
 .rl-rod::before, .rl-rod::after { display: none; }
 .rl-rod--r { transform: scaleX(-1); }
 @media (max-width: 800px) { .rl-rod { width: 20px; background-size: 300% 100%; } }
@@ -228,7 +229,7 @@
 /* poles: show the whole photographed roll, overlapping the sheet edge */
 .rl-stage { z-index: auto; }
 .rl-veil { z-index: 0; }
-.rl-rod { width: 92px; margin: 0 -30px; background: url('/reviews/pole.png') center / auto 104% no-repeat; z-index: 3; filter: contrast(1.12); }
+.rl-rod { width: 92px; margin: 0 -30px; background: none; z-index: 3; }
 @media (max-width: 800px) { .rl-rod { width: 56px; margin: 0 -18px; } }
 .rl-rod { margin: -22px -30px -34px; background-size: auto 100%; filter: contrast(1.18) brightness(.97); }
 @media (max-width: 800px) { .rl-rod { margin: -14px -18px -22px; } }

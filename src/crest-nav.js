@@ -12,6 +12,7 @@ export const NAV_ITEMS = [
   { label: 'Services', href: '#services' },
   { label: 'Projects', href: '#work' },
   { label: 'Process', href: '#process' },
+  { label: 'About', href: '/about.html' },
   { label: 'Reviews', href: '#reviews' },
   { label: 'Enquiry', href: '#enquiry' },
 ];
