@@ -52,7 +52,7 @@ if (!project) {
 
   // layout comes from each picture's shape: wide pictures run full width, tall or square ones sit two side by side
   // A picture can be a plain path (layout decided automatically) or { src, size: 'full' | 'half' } chosen by Kavya in the dashboard.
-  const items = [].concat(project.gallery || []).map((g) => (typeof g === 'string' ? { src: g } : { src: g && (g.src || g.image), size: g && g.size })).filter((g) => g.src && pic(g.src));
+  const items = (Array.isArray(project.gallery) ? project.gallery : []).map((g) => (typeof g === 'string' ? { src: g } : { src: g && (g.src || g.image), size: g && g.size })).filter((g) => g.src && pic(g.src));
   const shots = items.map((g) => pic(g.src));
   const ratios = await Promise.all(shots.map(dims));
   const choice = items.map((g) => g.size);
