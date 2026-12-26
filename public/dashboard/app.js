@@ -433,7 +433,7 @@ document.addEventListener('click', (e) => { const d = e.target.closest('[data-di
 
 function bindForms() {
   const pf = $('#pf'), rf = $('#rf'); const form = pf || rf; if (!form) return;
-  form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file') return; S.draft._dirty = true; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
+  form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file' || e.target.dataset.act) return; /* controls with an action (like the position box) are not text fields */ S.draft._dirty = true; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const d = S.draft, D = d.data, err = $('#perr'); err.textContent = '';
     if (pf) {
