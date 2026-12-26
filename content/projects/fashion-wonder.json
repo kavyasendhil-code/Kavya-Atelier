@@ -5,18 +5,36 @@
   "year": "2025",
   "category": "Retail",
   "type": "Interior Design",
-  "cardImage": "/img/fw-hero.svg",
+  "cardImage": "/img/fw/fashion-wonder-4.jpg",
   "heading": "Interior Design & Retail",
   "summary": "Fashion Wonder wanted a boutique that feels less like a shop and more like a wardrobe you walk into. The brief was simple: let every piece be seen, and let every visitor take their time.\n\nWe began by mapping how people move through a store. The plan opens around a central rail, so the eye travels from the window to the fitting rooms in one soft curve. Warm blush plaster, plum accents and brass details frame the clothes without competing with them.",
   "segment": "Fashion & Retail",
-  "niche": "Boutique Interiors",
+  "location": "Chennai",
   "gallery": [
-    "/img/fw-1.svg",
-    "/img/fw-2.svg",
-    "/img/fw-3.svg",
-    "/img/fw-4.svg",
-    "/img/fw-5.svg",
-    "/img/fw-6.svg"
+    {
+      "src": "/img/fw/fashion-wonder-1.jpg",
+      "size": "half"
+    },
+    {
+      "src": "/img/fw/fashion-wonder-2.jpg",
+      "size": "half"
+    },
+    {
+      "src": "/img/fw/fashion-wonder-3.jpg",
+      "size": "half"
+    },
+    {
+      "src": "/img/fw/fashion-wonder-5.jpg",
+      "size": "half"
+    },
+    {
+      "src": "/img/fw/fashion-wonder-6.jpg",
+      "size": "half"
+    },
+    {
+      "src": "/img/fw/fashion-wonder-4.jpg",
+      "size": "half"
+    }
   ],
   "siteImages": [
     "/img/fw-1.svg",

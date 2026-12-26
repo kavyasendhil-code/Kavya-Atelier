@@ -147,7 +147,7 @@ html.intro-lock .nav { opacity: 0; }
    falls exactly between the two letters. Halves overlap by 1px so no seam shows. */
 .intro { --kw: clamp(180px, 26vw, 380px); position: fixed; inset: 0; z-index: 100; pointer-events: none; }
 .intro__half { position: absolute; top: 0; bottom: 0; width: calc(50% + 1px); overflow: hidden; background: var(--butter); will-change: transform; }
-.intro__half--l { left: 0; }
+.intro__half--l { left: 0; overflow: visible; z-index: 1; }   /* the K's swoosh ends right on the centre seam: do not clip it there */
 .intro__half--r { right: 0; }
 .ka { position: absolute; top: 50%; width: var(--kw); height: auto; margin-top: calc(var(--kw) * -.3182); will-change: transform; }
 .intro__half--l .ka { left: calc(50vw - var(--kw) * .5); }
@@ -333,7 +333,7 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .process__stage::after { display: none; }
 .pc { position: absolute; left: 50%; top: 63%; margin: 0; height: min(46svh, 440px); aspect-ratio: 3 / 4; border-radius: 4px 4px 0 0;
   transform-origin: 50% 100%; translate: 0 -100%; will-change: transform, opacity, filter;
-  -webkit-box-reflect: below 0 linear-gradient(transparent 62%, rgba(255,255,255,.28)); }
+  -webkit-box-reflect: none; }
 .pc img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
 .process__caption { top: 73%; bottom: auto; }
 .pcap h3 { font-size: clamp(22px, 3vw, 40px); }
@@ -342,7 +342,7 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 /* ---------- Process v4: depth gallery (billboards positioned from JS) ---------- */
 .process__stage { overflow: hidden; }
 .dg { position: absolute; left: 0; top: 0; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; will-change: transform, opacity, filter;
-  -webkit-box-reflect: below 0 linear-gradient(transparent 60%, rgba(255,255,255,.26)); visibility: hidden; }
+  -webkit-box-reflect: none; visibility: hidden; }
 .dg img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 4px 4px 0 0; box-shadow: 0 24px 60px rgba(0,0,0,.45); pointer-events: none; }
 .dg:focus-visible { outline: 2px solid var(--butter); outline-offset: 4px; }
 .process__floor { top: 63%; }
@@ -379,7 +379,7 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .process__cta { border-color: rgba(12,31,28,.55); color: var(--hero-ink); }
 .process__cta:hover { background: var(--hero-ink); color: var(--butter); }
 .dg { -webkit-box-reflect: none; }
-.dg--refl { -webkit-box-reflect: below 0 linear-gradient(transparent 62%, rgba(255,255,255,.22)); }
+.dg--refl { -webkit-box-reflect: none; }   /* no mirror image under the picture */
 .dg__ph { background: linear-gradient(160deg, #fff6d6, var(--butter) 55%, #f3e2a8); }
 .dg__ph::before { border-color: rgba(12,31,28,.35); }
 .dg__ph, .dg__info { box-shadow: 0 22px 50px rgba(12,31,28,.28); }
@@ -939,6 +939,31 @@ html:not(.dark) .nav.on-hero .nav__menu { background: #fff; }
 }
 
 /* theme switch: the old and new page are stacked, and the new one is revealed by a growing circle (set in main.js) */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
+.theming::view-transition-old(root), .theming::view-transition-new(root) { animation: none; }
+
+/* moving between pages (Home, About, Projects, Enquiry...): the old page fades away while the new one settles in, instead of a hard cut */
+@view-transition { navigation: auto; }
+@keyframes ka-page-out { to { opacity: 0; } }
+@keyframes ka-page-in { from { opacity: 0; transform: translateY(14px); } }
+:root:not(.theming)::view-transition-old(root) { animation: ka-page-out .3s cubic-bezier(.4, 0, 1, 1) both; }
+:root:not(.theming)::view-transition-new(root) { animation: ka-page-in .55s cubic-bezier(.22, .84, .3, 1) .12s both; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* Process cards: a picture (or a placeholder) above the text */
+.dg__info { justify-content: flex-start; gap: 10px; }
+.dg__pic { flex: 1 1 0; min-height: 0; margin-bottom: 6px; border-radius: 3px; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center;
+  background: color-mix(in oklab, var(--page) 14%, var(--ink)); border: 1px dashed color-mix(in oklab, var(--page) 45%, transparent); color: color-mix(in oklab, var(--page) 60%, transparent); }
+.dg__pic img { position: absolute; }
+.dg__pic i { width: 34px; height: 25px; border: 1.5px solid currentColor; border-radius: 3px; position: relative; }
+.dg__pic i::after { content: ""; position: absolute; left: 5px; bottom: 4px; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 10px solid currentColor; }
+.dg__pic b { font: 500 11px/1 var(--font); letter-spacing: .22em; text-transform: uppercase; }
+.dg__info:has(.dg__pic img) .dg__pic { display: block; border: 0; }
+.dg__info .dg__pic img { position: static; width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: none; border-radius: 0; }
+.dg__info > span { margin-top: auto; }
+.card__img:empty { background: #e4e6e2; }
+
+/* project names on the home cards use the same serif as the service headings */
+.card__name { font-family: var(--serif); font-weight: 400; text-transform: none; letter-spacing: -.02em; line-height: 1.12; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }

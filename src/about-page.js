@@ -1,8 +1,10 @@
+import './mail-link.js';
 // About page: the same navbar, phone dock, theme button and footer as the home page.
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { initCrest, NAV_ITEMS } from './crest-nav.js';
 import { initFooter } from './footer.js';
+import './data.js';
 import './style.css';
 import './about.css';
 gsap.registerPlugin(ScrollTrigger);
@@ -12,7 +14,7 @@ root.classList.add('js');
 try { const t = sessionStorage.getItem('ka-theme'); if (t) root.classList.toggle('dark', t === 'dark'); } catch {}
 
 // links back to the home page sections
-const full = (h) => (h.startsWith('#') ? '/' + h : h);
+const full = (h) => (h === '#hero' ? '/' : h.startsWith('#') ? '/' + h : h);
 const items = NAV_ITEMS.map((n) => ({ ...n, href: full(n.href) }));
 const here = items.findIndex((n) => n.href === '/about.html');
 const crest = initCrest(document.getElementById('crest'), items, { start: here });
@@ -24,7 +26,10 @@ function toggleTheme(origin) {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { flip(); return; }
   const r = origin.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.startViewTransition(flip).ready.then(() => {
+  root.classList.add('theming');
+  const vt = document.startViewTransition(flip);
+  vt.finished.finally(() => root.classList.remove('theming'));
+  vt.ready.then(() => {
     root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 850, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-new(root)' });
   }).catch(() => {});
@@ -80,6 +85,24 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   els.forEach((el) => io.observe(el));
 } else els.forEach((el) => el.classList.add('in'));
 
+// sunlight on the room sketch: it only moves when the cursor does. The sun sits outside the windows; the beams lean as the cursor moves across the picture.
+const lit = document.querySelector('.ab-hero__img--sketch');
+if (lit) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tx = 50, ty = 50, cx = 50, cy = 50, run = false;
+  const paint = () => lit.style.setProperty('--fx', ((cx - 50) * 1.3).toFixed(2));   // sun patches slide along the floor, shafts lean with them
+  const tick = () => {
+    cx += (tx - cx) * 0.09; cy += (ty - cy) * 0.09; paint();
+    if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.02) requestAnimationFrame(tick); else run = false;
+  };
+  paint();
+  if (!still) lit.addEventListener('pointermove', (e) => {
+    const r = lit.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width) * 100; ty = ((e.clientY - r.top) / r.height) * 100;
+    if (!run) { run = true; requestAnimationFrame(tick); }
+  });
+}
+
 // "How we solve it" (pinned stage).
 //  Desktop: the pairs start small around the headline, then grow and spread to the four corners while the headline stays in the middle.
 //  Phone: plain stacked cards (CSS only, see about.css).
@@ -99,8 +122,9 @@ if (flow && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           y: () => FROM[i][1] * stage.clientHeight - (el.offsetTop + el.offsetHeight / 2), scale: 0.7 },
         { x: 0, y: 0, scale: 1, ease: 'power2.inOut', duration: 0.62 }, 0.12);
     });
-    tl.fromTo('.ab-flow__title:not(.ab-flow__after)', { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0.55)
-      .fromTo('.ab-flow__after', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.2 }, 0.7)
+    // the headline changes while the cards are travelling, not after: the first line lifts away as the cards start to move, and the second settles in before they land
+    tl.fromTo('.ab-flow__title:not(.ab-flow__after)', { opacity: 1, y: 0 }, { opacity: 0, y: -16, duration: 0.2 }, 0.14)
+      .fromTo('.ab-flow__after', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.24 }, 0.25)
       .to({}, { duration: 0.1 }, 0.9);   // hold the final picture
     return () => { flow.classList.remove('ab-flow--on'); gsap.set([...pairs, '.ab-flow__title', '.ab-flow__after'], { clearProps: 'all' }); };
   });

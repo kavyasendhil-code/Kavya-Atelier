@@ -27,3 +27,4 @@
   .ow-pill { padding: 12px 20px; font-size: 14px; }
 }
 .ow-back { display: inline-block; padding-block: 10px; }
+.ow-tile__meta h2 { font-family: "Fraunces", Georgia, serif; font-weight: 400; text-transform: none; letter-spacing: -.01em; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 96; }

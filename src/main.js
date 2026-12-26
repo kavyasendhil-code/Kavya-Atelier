@@ -1,3 +1,4 @@
+import './mail-link.js';
 import gsap from 'gsap';
 import { trackWhatsApp } from './lead.js';
 trackWhatsApp('Home page');
@@ -9,6 +10,8 @@ import { initReviews } from './reviews.js';
 import { initFooter } from './footer.js';
 import { initFeel } from './feel.js';
 import { projects } from './projects.js';
+import { siteImages } from './data.js';
+import './services.js';
 import logoSvgRaw from '../public/logo.svg?raw';
 import './style.css';
 
@@ -20,14 +23,14 @@ const track = document.querySelector('.work__track');
 const end = document.querySelector('.work__end');
 
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-projects.forEach((p) => {
+projects.forEach((p, i) => {
   const card = document.createElement('article');
   card.className = 'card';
   card.style.setProperty('--bg', '#ffffff');
   card.style.setProperty('--fg', '#111111');
   card.innerHTML = `
     <a class="card__link" href="${esc(p.href)}" aria-label="${esc(p.title)}">
-      <div class="card__img"><img src="${esc(p.cardImage)}" alt="" draggable="false" /></div>
+      <div class="card__img">${p.cardImage ? `<img src="${esc(p.cardImage)}" alt="" draggable="false" decoding="async"${i > 1 ? ' loading="lazy"' : ''} />` : ''}</div>
       <div class="card__foot">
         <div class="card__meta">
           <span class="pill">${esc(p.year)}</span>
@@ -54,11 +57,18 @@ projects.forEach((p) => {
       card.style.setProperty('--fg', (0.299 * r + 0.587 * gr + 0.114 * b) > 150 ? '#111111' : '#ffffff');
     } catch (e) { /* keep the white default */ }
   };
-  probe.src = p.cardImage;
+  if (p.cardImage) probe.src = p.cardImage;
 });
 
 // ---- Smooth scroll ----
 const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });   // softer, longer glide
+// Menu jumps glide: slow start, smooth middle, soft landing, and the time grows with the distance so a long trip never looks like a snap.
+const glide = (target, extra = {}) => {
+  const el = typeof target === 'string' ? document.querySelector(target) : null;
+  const y = typeof target === 'number' ? target : el ? el.getBoundingClientRect().top + lenis.scroll : lenis.scroll;
+  const dist = Math.abs(y - lenis.scroll);
+  lenis.scrollTo(target, { lerp: 1, duration: Math.min(3, Math.max(0.9, 0.8 + dist / 4500)), easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), ...extra });
+};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The yellow intro plays only when someone opens the address directly or reloads the page.
 // Arriving from another page of this site (Home / Go Back links) or with the browser's back button skips it.
@@ -103,7 +113,9 @@ function toggleTheme(origin) {
   const r = origin.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add('theming');
   const vt = document.startViewTransition(flip);
+  vt.finished.finally(() => root.classList.remove('theming'));
   vt.ready.then(() => {
     root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 850, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-new(root)' });
@@ -189,6 +201,17 @@ if (!reduced) {
     .to('.hero__side, .hero__scroll', { opacity: 0, duration: 0.3, ease: 'none' }, 0)
     .to({}, { duration: HERO_TAIL }, 2.3);
   addEventListener('resize', apply);
+
+  // One scroll is enough: the first nudge down from the top plays the whole letter-zoom by itself, a nudge up inside it rewinds it.
+  let auto = false;
+  lenis.on('virtual-scroll', ({ deltaY }) => {
+    if (auto || reduced || Math.abs(deltaY) < 0.5) return;   // any real wheel notch counts, even the tiny ones some mice send
+    const end = innerHeight * 2.3, y = lenis.scroll;
+    const down = deltaY > 0;
+    if (down ? y > innerHeight * 0.2 : (y <= 0 || y > end + 4)) return;   // only from the top going down, or back up from inside the zoom
+    auto = true;
+    glide(down ? end : 0, { lock: true, duration: down ? 1.3 : 0.9, onComplete: () => { auto = false; } });
+  });
 }
 
 // ---- "Ka" split intro ----
@@ -245,8 +268,9 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="#"]').forEach((a) => {
   a.addEventListener('click', (e) => {
     const id = a.getAttribute('href');
-    if (id === '#hero') { e.preventDefault(); lenis.scrollTo(0, { duration: 1.6 }); }   // hero is pinned, so its own offset is not a scroll target
-    else if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id); }
+    if (a.closest('.menu')) setMenu(false);   // the page is frozen while the phone menu is open, so close it first or the scroll is ignored
+    if (id === '#hero') { e.preventDefault(); glide(0, { duration: 1.6 }); }   // hero is pinned, so its own offset is not a scroll target
+    else if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); glide(id); }
     else if (id === '#') e.preventDefault();
   });
 });
@@ -265,16 +289,15 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
   // each process stage has two slides: a picture of it, then a card that explains it.
   // To use a real picture set `img: '/img/process/consultation.jpg'` on that stage.
   const stages = [
-    { t: 'Consultation', d: 'We listen first: your space, your routine, your budget and the feeling you want to walk into.', img: '' },
-    { t: 'Concept', d: 'Sketches, moodboards and material stories turn the brief into a clear design direction.', img: '' },
-    { t: 'Design', d: 'Plans, sections and 3D views are refined together until every detail is settled.', img: '' },
-    { t: 'Detailing', d: 'Drawings, finishes and schedules are resolved so the build runs without surprises.', img: '' },
-    { t: 'Delivery', d: 'We stay on site through execution, styling and handover until it feels exactly right.', img: '' },
+    { t: 'Initial Consultation', l: 'Understanding your vision.', d: 'Every project begins with a conversation. We understand your requirements, preferences, budget, timeline and expectations to establish a clear direction for the project.', img: '' },
+    { t: 'Site Visit', l: 'Understanding the space.', d: 'We visit the site to assess existing conditions, take measurements and understand the possibilities and constraints of the space before moving forward with the design.', img: '' },
+    { t: 'Concept Development', l: 'Shaping the design direction.', d: 'We translate your requirements into design concepts, exploring layouts, spatial planning, materials and aesthetics to establish a cohesive design direction.', img: '' },
+    { t: 'Execution & Site Supervision', l: 'Turning designs into reality.', d: 'Our team coordinates with vendors and contractors, monitors site progress and oversees the execution to ensure the work follows the approved drawings, specifications and quality expectations.', img: '' },
+    { t: 'Final Styling & Handover', l: 'The final details matter.', d: 'We complete the finishing touches, review the executed work and prepare the space for handover. Every detail is checked to ensure the completed space is ready to be experienced.', img: '' },
   ];
-  const items = stages.flatMap((s, i) => [
-    { kind: 'image', step: i, t: s.t, l: 'The stage', img: s.img },
-    { kind: 'info', step: i, t: s.t, l: 'What it is', d: s.d },
-  ]);
+  stages.forEach((s, i) => { s.img = siteImages['process-' + (i + 1)] || s.img; });   // pictures added in the dashboard
+  // one card per stage: a picture on top (a placeholder until one is added in the dashboard) and the text below it
+  const items = stages.map((s, i) => ({ kind: 'info', step: i, t: s.t, l: s.l, d: s.d, img: s.img }));
   const N = items.length;
 
   // constants (world units), tune here
@@ -285,8 +308,8 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
   const X_OFFSET = () => (mobile() ? 1.8 : 3);
 
   const slide = (it) => it.kind === 'info'
-    ? `<div class="dg__info"><span>${String(it.step + 1).padStart(2, '0')}</span><h4>${it.t}</h4><p>${it.d}</p></div>`
-    : it.img ? `<img src="${it.img}" alt="" draggable="false" />`
+    ? `<div class="dg__info"><div class="dg__pic">${it.img ? `<img src="${esc(it.img)}" alt="" draggable="false" />` : '<i></i><b>Image</b>'}</div><span>${String(it.step + 1).padStart(2, '0')}</span><h4>${it.t}</h4><p>${it.d}</p></div>`
+    : it.img ? `<img src="${esc(it.img)}" alt="" draggable="false" />`
     : `<div class="dg__ph"><i></i><span>Image</span><em>${it.t}</em></div>`;
   stage.innerHTML = items.map((it) => `<button class="dg dg--${it.kind}" type="button" tabindex="-1" aria-label="${it.t}: ${it.l}">${slide(it)}</button>`).join('');
   capBox.innerHTML = items.map((it) => `<div class="pcap"><h3>${it.t}</h3><p>${it.l}</p></div>`).join('');
@@ -298,7 +321,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
   let U = 30, Wp = 0, Hp = 0, horizonY = 0, cx = 0;
   const layout = () => {
     const vw = innerWidth, vh = sec.clientHeight || innerHeight;
-    U = mobile() ? Math.min(vh * 0.05, vw * 0.072) : Math.min(vh * 0.045, vw * 0.034);   // phones are width-limited: make the pictures big enough to read
+    U = mobile() ? Math.min(vh * 0.056, vw * 0.08) : Math.min(vh * 0.054, vw * 0.04);   // phones are width-limited: make the pictures big enough to read
     Hp = SIZE * U; Wp = Hp * 0.75; cx = vw / 2; horizonY = vh * 0.4;
     els.forEach((e) => { e.style.width = Wp + 'px'; e.style.height = Hp + 'px'; });
     const floorY = horizonY + CAM_H * U;
@@ -325,7 +348,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
       const x = ((i % 2 === 0 ? -xo : xo) - tilt) * k;
       const px = cx + x * U * sc, py = horizonY + CAM_H * U * sc;
       // on the final slide nothing is left standing behind it: earlier slides fade out as it arrives
-      const op = smooth(FOG_FAR[0], FOG_FAR[1], d) * smooth(FOG_NEAR[0], FOG_NEAR[1], d) * (i < N - 1 ? 1 - smooth(N - 2, N - 1, current) : 1) * (i === 0 ? 1 : k);
+      const op = smooth(FOG_FAR[0], FOG_FAR[1], d) * smooth(FOG_NEAR[0], FOG_NEAR[1], d) * (i < N - 2 ? 1 - smooth(N - 2, N - 1, current) : 1) * (i === 0 ? 1 : k);
       const br = 0.35 + 0.65 * smooth(60, 22, d);
       const blur = reduced ? 0 : d > 34 ? (d - 34) * 0.14 : d < 12 ? (12 - d) * 0.9 : 0;
       el.style.visibility = op < 0.01 ? 'hidden' : 'visible';
@@ -335,6 +358,8 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
       el.style.filter = br > 0.99 && bl <= 0.3 ? 'none' : `brightness(${br.toFixed(2)})${bl > 0.3 ? ` blur(${bl.toFixed(1)}px)` : ''}`;
       el.style.zIndex = String(Math.round(1000 - d * 10));
     }
+    // the line of text under the cards only shows when a slide is sitting in place; while scrolling it fades away
+    capBox.style.opacity = reduced ? '1' : String((1 - smooth(0.06, 0.28, Math.abs(current - Math.round(current)))).toFixed(3));
     const idx = ((Math.round(current) % N) + N) % N;
     if (idx !== activeIdx) {
       activeIdx = idx;
@@ -370,17 +395,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
     onRefresh: (s) => { layout(); target = s.progress * (N - 1); wake(); },
   });
 
-  // after the wheel has been idle for a moment, ease to the nearest slide (never fights an active scroll)
-  let settleT = 0;
-  lenis.on('scroll', () => {
-    if (reduced || !st.isActive) return;
-    clearTimeout(settleT);
-    settleT = setTimeout(() => {
-      if (!st.isActive) return;
-      const idx = Math.round(st.progress * (N - 1)), y = st.start + (idx / (N - 1)) * (st.end - st.start);
-      if (Math.abs(y - lenis.scroll) > 2) lenis.scrollTo(y, { duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 3) });
-    }, 220);
-  });
+  // no snapping: wherever the scroll is left, the slides stay exactly there
   const goTo = (idx) => {
     idx = Math.max(0, Math.min(N - 1, idx));
     lenis.scrollTo(st.start + (idx / (N - 1)) * (st.end - st.start), { duration: 0.8 + 0.05 * Math.abs(idx - Math.round(target)) });
@@ -473,7 +488,7 @@ dockLinks.forEach((a) => a.addEventListener('click', (e) => {
   const id = a.getAttribute('href');
   if (!id.startsWith('#')) return;   // About is its own page
   e.preventDefault();
-  if (id === '#hero') lenis.scrollTo(0, { duration: 1.6 }); else lenis.scrollTo(id);
+  if (id === '#hero') glide(0, { duration: 1.6 }); else glide(id);
 }));
 // the dock gets out of the way while scrolling and comes back when a finger (or cursor) goes near the bottom edge
 const hint = document.createElement('i'); hint.className = 'mdock-hint'; hint.setAttribute('aria-hidden', 'true'); document.body.appendChild(hint);

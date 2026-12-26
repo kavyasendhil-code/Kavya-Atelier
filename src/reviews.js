@@ -34,7 +34,7 @@ const sampleVolumes = [
 const ART = [['roll-one', 'sheet-one', 'cover-one'], ['roll-two', 'sheet-two', 'cover-two'], ['roll-three', 'sheet-three', 'cover-three']];
 const shipped = Object.values(import.meta.glob('/content/reviews.json', { eager: true, import: 'default' }))[0];   // written at build time from the real published reviews
 const rows = content ? content.reviews : (Array.isArray(shipped) ? shipped : null);
-const volumes = rows ? rows.map((r, i) => {
+const volumes = rows && rows.length ? rows.map((r, i) => {
   const [roll, sheet, cover] = ART[i % ART.length];
   return { key: 'r' + i, sheet: String(i + 1).padStart(2, '0'), roll: `/reviews/${roll}.webp`, sheet_img: `/reviews/${sheet}.webp`,
     photo: r.photo || `/reviews/${cover}.jpg`, title: r.project || r.name, client: r.name, role: r.role || '', project: r.project || '', type: '', quote: r.quote };
@@ -63,7 +63,7 @@ function markup() {
               <div class="rl-top"><span>Client reviews</span><span id="rlSheetNo">7 reviews</span></div>
               <div class="rl-marq" id="rlMarq"><div class="rl-track" id="rlTrack"></div></div>
               <div class="rl-bottom">
-                <span></span>
+                <span class="rl-nav"><button type="button" class="rl-arrow" id="rlPrev" aria-label="Previous review">&#8592;</button><button type="button" class="rl-arrow" id="rlNext" aria-label="Next review">&#8594;</button></span>
                 <span class="rl-links"><a class="rl-pill" href="#work">View our projects</a><a class="rl-pill rl-pill--dark" href="#enquiry">Share your feedback</a></span>
               </div>
             </div>
@@ -99,7 +99,7 @@ export function initReviews({ lenis } = {}) {
       if (!e.isIntersecting) return;
       io.disconnect();
       root.classList.add('rl-in');
-      gsap.to(rolls, { '--rise': '0svh', '--rise-r': '0deg', duration: 3.2, ease: 'power3.out', stagger: { each: 0.4, from: 'center' } });
+      gsap.to(rolls, { '--rise': '0svh', '--rise-r': '0deg', duration: 1.6, ease: 'power3.out', stagger: { each: 0.18, from: 'center' } });
     }, { threshold: 0.25 }).observe(root);
   }
 
@@ -110,7 +110,7 @@ export function initReviews({ lenis } = {}) {
     current = item;
     const start = volumes.indexOf(v);
     const order = volumes.map((_, k) => volumes[(start + k) % volumes.length]);
-    const card = (r) => `<article class="rl-card"><figure><img src="${esc(r.photo)}" alt="" /></figure>
+    const card = (r) => `<article class="rl-card"><figure><img src="${esc(r.photo)}" alt="" loading="lazy" decoding="async" /></figure>
       <p class="rl-kicker">${esc(r.project)}</p>
       <blockquote>${esc(r.quote)}</blockquote>
       <p class="rl-name">${esc(r.client)}</p><p class="rl-role">${[r.role, r.type].filter(Boolean).map(esc).join(' · ')}</p></article>`;
@@ -126,6 +126,7 @@ export function initReviews({ lenis } = {}) {
     st.textContent = `@keyframes rlStep{${kf}}`;
     $('#rlTrack').style.setProperty('--dur', n * 4.2 + 's');
     const tr = $('#rlTrack'); tr.style.animation = 'none'; void tr.offsetWidth; tr.style.animation = '';   // restart from the clicked review
+    $('#rlMarq').classList.remove('rl-hold');   // a cursor left over from the click does not pause it; moving the mouse over a review does
     $('#rlSheetNo').textContent = `${volumes.length} reviews`;
     $('#rlSheetIn').style.setProperty('--drawing', `url(${v.sheet_img})`);
     clearTimeout(hideTimer);
@@ -138,6 +139,28 @@ export function initReviews({ lenis } = {}) {
     requestAnimationFrame(() => requestAnimationFrame(() => { overlay.dataset.open = 'true'; }));
     setTimeout(() => closeBtn.focus({ preventScroll: true }), T() ? 500 : 0);
   }
+
+  { const mq = $('#rlMarq');   // reading a review: the mouse on it holds it still, away from it the reviews keep scrolling
+    mq.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mq.classList.add('rl-hold'); });
+    mq.addEventListener('pointerleave', () => mq.classList.remove('rl-hold')); }
+
+  // previous / next: slide the track one review over, then hand the auto-scroll back at the matching moment of its loop
+  let sliding = false;
+  function step(dir) {
+    const tr = $('#rlTrack'), a = tr.getAnimations()[0], n = volumes.length;
+    if (!a || sliding || n < 2) return;
+    const dur = a.effect.getComputedTiming().duration, stepT = dur / n;
+    const w = tr.offsetWidth, px = (k) => -(k * 50 / n / 100) * w;
+    const cur = new DOMMatrix(getComputedStyle(tr).transform).m41;
+    let idx = Math.round((a.currentTime % dur) / stepT) % n;
+    if (dir < 0 && idx === 0) { idx = n; a.currentTime = n * stepT - 1; }   // same picture as the start, so there is a review to the left
+    const to = idx + dir;
+    sliding = true; a.pause();
+    const slide = tr.animate([{ transform: `translateX(${cur}px)` }, { transform: `translateX(${px(to)}px)` }], { duration: reduced.matches ? 1 : 520, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+    slide.onfinish = () => { a.currentTime = (((to % n) + n) % n) * stepT; slide.cancel(); a.play(); sliding = false; };
+  }
+  $('#rlPrev').addEventListener('click', () => step(-1));
+  $('#rlNext').addEventListener('click', () => step(1));
 
   function close() {
     if (overlay.dataset.open !== 'true') return;
@@ -166,5 +189,8 @@ export function initReviews({ lenis } = {}) {
     }
     if (e.target === overlay || e.target.classList.contains('rl-stage')) close();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    else if (overlay.dataset.open === 'true' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step(e.key === 'ArrowRight' ? 1 : -1);
+  });
 }

@@ -1,3 +1,4 @@
+import './mail-link.js';
 import { sendLead, leadsOn, trackWhatsApp } from './lead.js';
 const form = document.getElementById('eqForm'), note = document.getElementById('eqNote');
 trackWhatsApp('Enquiry page');

@@ -1,3 +1,4 @@
+import './mail-link.js';
 import gsap from 'gsap';
 import Lenis from 'lenis';
 import { projects } from './projects.js';
@@ -21,7 +22,7 @@ document.getElementById('ow').innerHTML = `
   </nav>
   <section class="ow-grid">
     ${projects.map((p) => `<a class="ow-tile" data-cat="${esc(p.category)}" href="${p.href}">
-        <figure class="ow-tile__img"><img src="${esc(p.cardImage)}" alt="" loading="lazy" draggable="false" /></figure>
+        <figure class="ow-tile__img">${p.cardImage ? `<img src="${esc(p.cardImage)}" alt="" loading="lazy" draggable="false" />` : ''}</figure>
         <div class="ow-tile__meta"><h2>${esc(p.title)}</h2><span>${esc(p.category)} · ${esc(p.year)}</span></div>
       </a>`).join('')}
   </section>`;

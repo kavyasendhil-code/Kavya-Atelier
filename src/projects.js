@@ -6,11 +6,16 @@ import { content } from './data.js';
 const files = import.meta.glob('/content/projects/*.json', { eager: true, import: 'default' });
 const fromFiles = Object.entries(files).map(([path, p]) => ({ ...p, slug: path.split('/').pop().replace(/\.json$/, '') }));
 
-const fromDb = content ? content.projects.map((r) => ({ ...(r.data || {}), title: r.title, slug: r.slug, published: r.published, order: r.sort_order })) : null;
+const fromDb = content && content.projects.length ? content.projects.map((r) => ({ ...(r.data || {}), title: r.title, slug: r.slug, published: r.published, order: r.sort_order })) : null;
 
 export const projects = (fromDb || fromFiles)
   .map((p) => {
-    const hasPage = !!((p.coverImage || p.cardImage) && p.summary);
+    // phones can have their own cover and their own gallery (pictures, order, layout); empty means "same as laptop"
+    if (matchMedia('(max-width: 767px)').matches) {
+      if (p.cardImageMobile) p = { ...p, cardImage: p.cardImageMobile, coverImage: p.cardImageMobile };
+      if (Array.isArray(p.galleryMobile) && p.galleryMobile.length) p = { ...p, gallery: p.galleryMobile };
+    }
+    const hasPage = true;   // only the name is required; the page leaves out whatever is empty
     return { ...p, hasPage, href: hasPage ? `/project.html?p=${encodeURIComponent(p.slug)}` : '#' };
   })
   .filter((p) => p.published !== false)

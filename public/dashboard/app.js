@@ -21,6 +21,8 @@ const ICONS = {
   phone: ic('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
   mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
   plus: ic('<path d="M12 5v14M5 12h14"/>'),
+  service: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  image: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>'),
 };
 
 /* ================= data layer ================= */
@@ -40,6 +42,7 @@ const demoDb = {
     { id: 'r1', name: 'Anita Rao', role: 'Founder of Fashion Wonder', quote: 'We came in with a space and an idea. What we got back felt like a wardrobe you could walk into.', project: 'Fashion Wonder', published: true, sort_order: 1 },
   ],
   push_subscriptions: [],
+  site_images: [],
   audit_log: [{ id: 3, at: ago(30), action: 'UPDATE', table_name: 'projects', detail: { title: 'Fashion Wonder', changed: ['data'] } }, { id: 2, at: ago(300), action: 'UPDATE', table_name: 'enquiries', detail: { title: 'Hari Stone Works', changed: ['status'] } }, { id: 1, at: ago(2000), action: 'INSERT', table_name: 'reviews', detail: { title: 'Anita Rao' } }],
 };
 /* Pictures are shrunk before upload (long edge 2200 px, WebP/JPEG ~82%). Visitors download these, so a 6 MB phone photo would cost
@@ -60,11 +63,14 @@ async function shrink(file) {
 /* The website reads ONE cached JSON file (not the database), so after every project/review change we rewrite it. */
 let siteTimer = 0, siteBusy = false;
 async function publishSite() {
-  const [p, r] = await Promise.all([
+  const [p, r, im] = await Promise.all([
     sb.from('projects').select('slug,title,published,sort_order,data').eq('published', true).order('sort_order'),
-    sb.from('reviews').select('name,role,quote,photo,project,sort_order').eq('published', true).order('sort_order')]);
+    sb.from('reviews').select('name,role,quote,photo,project,sort_order').eq('published', true).order('sort_order'),
+    sb.from('site_images').select('slot,url')]);
   if (p.error || r.error) throw (p.error || r.error);
-  const body = JSON.stringify({ v: 1, at: new Date().toISOString(), projects: p.data, reviews: r.data });
+  if (im.error && !/PGRST205|42P01/.test(im.error.code || '')) throw im.error;          // table not created yet: no replaced pictures, nothing else breaks
+  const images = Object.fromEntries((im.data || []).map((x) => [x.slot, x.url]));
+  const body = JSON.stringify({ v: 1, at: new Date().toISOString(), projects: p.data, reviews: r.data, images });
   const { error } = await sb.storage.from('site').upload('content.json', new Blob([body], { type: 'application/json' }), { upsert: true, cacheControl: '60', contentType: 'application/json' });
   if (error) throw error;
 }
@@ -102,7 +108,7 @@ const api = {
 };
 
 /* ================= state ================= */
-const S = { audit: [], enquiries: [], projects: [], reviews: [], filter: 'new', route: [], user: null, draft: null, pushOn: false };
+const S = { drafts: {}, pics: {}, audit: [], enquiries: [], projects: [], reviews: [], filter: 'new', route: [], user: null, draft: null, pushOn: false };
 const STATUS = { new: 'New', contacted: 'Contacted', followup: 'Follow up', closed: 'Completed' };
 const unread = () => S.enquiries.filter((e) => e.status === 'new').length;
 /* Follow-up plan: after Kavya contacts someone, a reminder every 3 days for a month (30 days from the first contact). */
@@ -180,12 +186,19 @@ function recoveryView() {
   };
 }
 
-const NAV = [['enquiries', 'Enquiries', ICONS.inbox], ['projects', 'Projects', ICONS.folder], ['reviews', 'Reviews', ICONS.star], ['settings', 'Settings', ICONS.gear]];
+const NAV = [['enquiries', 'Enquiries', ICONS.inbox], ['services', 'Services', ICONS.service], ['projects', 'Projects', ICONS.folder], ['reviews', 'Reviews', ICONS.star], ['pictures', 'Site pictures', ICONS.image], ['settings', 'Settings', ICONS.gear]];
+function draftBanner() {
+  const here = S.route.slice(0, 2).join('/');
+  return Object.entries(S.drafts).filter(([k, d]) => k !== here && d._dirty).map(([k, d]) => {
+    const what = d._t === 'projects' ? 'project' : 'review', name = d.title || d.name || (d._id === 'new' ? 'new ' + what : what);
+    return `<div class="draftbar"><span>Unsaved changes in the ${what} <b>${esc(name)}</b></span><a class="btn btn--sage" href="#/${k}">Continue</a><button type="button" class="btn btn--ghost" data-act="drop-draft" data-k="${esc(k)}">Discard</button></div>`;
+  }).join('');
+}
 function shell(inner, active) {
   const links = NAV.map(([k, l, i]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}">${i}<span>${l}</span>${k === 'enquiries' ? `<b class="badge" data-n="${unread() + dueCount()}">${unread() + dueCount() || ''}</b>` : ''}</a>`).join('');
   return `<div class="shell"><aside class="side"><a class="side__logo" href="#/enquiries" aria-label="Kavya Atelier dashboard"><img src="/ka-mark.png" alt="KA"><span>Dashboard</span></a><nav class="nav">${links}</nav>
     <div class="side__foot">${DEMO ? '<span class="demo-pill">Demo mode · sample data</span>' : ''}<div class="me"><i>K</i><div>Kavya<small>${DEMO ? 'DEMO' : 'ADMIN'}</small></div></div></div></aside>
-    <main class="main"><header class="top"><a class="top__logo" href="#/enquiries" aria-label="Kavya Atelier dashboard"><img src="/ka-mark.png" alt="KA"></a>${DEMO ? '<span class="demo-pill" style="margin:0">Demo</span>' : ''}</header>${inner}</main>
+    <main class="main"><header class="top"><a class="top__logo" href="#/enquiries" aria-label="Kavya Atelier dashboard"><img src="/ka-mark.png" alt="KA"></a>${DEMO ? '<span class="demo-pill" style="margin:0">Demo</span>' : ''}</header>${draftBanner()}${inner}</main>
     <nav class="dock" aria-label="Dashboard">${links}</nav></div>`;
 }
 
@@ -249,17 +262,18 @@ function projectsView() {
     <div class="pc__b"><b>${esc(p.title)}</b><span>${esc([p.data.category, p.data.year].filter(Boolean).join(' · '))}</span><br><span class="chip ${p.published ? 'chip--contacted' : ''}">${p.published ? 'On website' : 'Hidden'}</span></div></a>`).join('') || '<div class="empty"><b>No projects yet</b>Add your first one.</div>'}</div>`, 'projects');
 }
 
-function layoutBlock() {
-  const items = S.draft.data.gallery;
+const isLay = (f) => f === 'gallery' || f === 'galleryMobile';
+function layoutBlock(f = 'gallery') {
+  const items = S.draft.data[f] || (S.draft.data[f] = []);
   const tiles = items.map((g, i) => `<div class="lt lt--${g.size}" data-i="${i}"><div class="lt__img" style="${bg(g.src)}"></div>
     <button type="button" class="lt__h" aria-label="Drag to move" title="Drag to move">⠿</button>
-    <div class="lt__bar"><button type="button" class="lt__sz ${g.size === 'full' ? 'on' : ''}" data-act="m-size" data-i="${i}" data-v="full">▭ Full width</button><button type="button" class="lt__sz ${g.size === 'half' ? 'on' : ''}" data-act="m-size" data-i="${i}" data-v="half">▯▯ Half (pairs up)</button>
-    <button type="button" class="lt__e" data-act="img-edit" data-f="gallery" data-i="${i}">✎ Edit</button><span class="lt__n">${i + 1}</span><button type="button" class="lt__x" data-act="m-del" data-f="gallery" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('');
-  return `<div data-media="gallery"><p class="hint">Drag a picture by its ⠿ handle to change the order. <b>Full width</b> runs across the whole page. Two <b>Half</b> pictures in a row sit side by side. The grid below is a live preview of the page.</p>
-    <div class="lgrid">${tiles}<label class="lt lt--add">+ Add pictures<input type="file" hidden multiple accept="image/*" data-act="m-add" data-f="gallery" data-multi="1" data-kind="image"></label></div></div>`;
+    <div class="lt__bar"><button type="button" class="lt__sz ${g.size === 'full' ? 'on' : ''}" data-act="m-size" data-f="${f}" data-i="${i}" data-v="full">▭ Full width</button><button type="button" class="lt__sz ${g.size === 'half' ? 'on' : ''}" data-act="m-size" data-f="${f}" data-i="${i}" data-v="half">▯▯ Half (pairs up)</button>
+    <button type="button" class="lt__e" data-act="img-edit" data-f="${f}" data-i="${i}">✎ Edit</button><select class="lt__n" data-act="m-pos" data-f="${f}" data-i="${i}" aria-label="Position">${items.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${k + 1}</option>`).join('')}</select><button type="button" class="lt__x" data-act="m-del" data-f="${f}" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('');
+  return `<div data-media="${f}"><p class="hint">Drag a picture by its ⠿ handle to change the order. <b>Full width</b> runs across the whole page. Two <b>Half</b> pictures in a row sit side by side. The grid below is a live preview of the page.</p>
+    <div class="lgrid">${tiles}<label class="lt lt--add">+ Add pictures<input type="file" hidden multiple accept="image/*" data-act="m-add" data-f="${f}" data-multi="1" data-kind="image"></label></div></div>`;
 }
 function mediaBlock(name, multi, kind = 'image') {
-  if (name === 'gallery') return layoutBlock();
+  if (isLay(name)) return layoutBlock(name);
   const items = multi ? (S.draft.data[name] || []) : (S.draft.data[name] ? [S.draft.data[name]] : []);
   const thumbs = items.map((u, i) => `<div class="thumb ${kind === 'video' ? 'thumb--vid' : ''}" style="${kind === 'image' ? bg(u) : ''}">${kind === 'video' ? 'Video' : ''}
     <button type="button" class="x" data-act="m-del" data-f="${name}" data-i="${i}" aria-label="Remove">✕</button>${kind === 'image' ? `<button type="button" class="e" data-act="img-edit" data-f="${name}" data-i="${multi ? i : -1}" aria-label="Edit picture">✎</button>` : ''}
@@ -271,10 +285,10 @@ function mediaBlock(name, multi, kind = 'image') {
 
 function projectForm(id) {
   const isNew = id === 'new';
-  if (!S.draft || S.draft._id !== id) {
+  if (!S.draft || S.draft._id !== id || S.draft._t !== 'projects') {
     const p = isNew ? { title: '', published: true, sort_order: S.projects.length + 1, data: { year: String(new Date().getFullYear()), gallery: [], siteImages: [], videos: [] } } : structuredClone(S.projects.find((x) => x.id === id));
     if (!p) return shell('<div class="empty"><b>Project not found</b></div>', 'projects');
-    p.data.gallery = (p.data.gallery || []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.siteImages ||= []; p.data.videos ||= []; p._id = id; S.draft = p;
+    p.data.gallery = (p.data.gallery || []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.galleryMobile = (p.data.galleryMobile || []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.siteImages ||= []; p.data.videos ||= []; p._id = id; p._t = 'projects'; S.draft = S.drafts['projects/' + id] = p;
   }
   const d = S.draft, D = d.data;
   const fld = (label, name, opts = {}) => `<label class="f">${label}${opts.hint ? `<small>${opts.hint}</small>` : ''}${opts.area ? `<textarea class="in" data-f="${name}" ${opts.root ? 'data-root="1"' : ''}>${esc(opts.root ? d[name] : D[name])}</textarea>` : `<input class="in" data-f="${name}" ${opts.root ? 'data-root="1"' : ''} value="${esc(opts.root ? d[name] : D[name])}" ${opts.list ? `list="${opts.list}"` : ''}>`}</label>`;
@@ -285,11 +299,14 @@ function projectForm(id) {
     <div class="two">${fld('Category', 'category', { list: 'cats' })}${fld('Type of work', 'type', { list: 'types' })}</div>
     <datalist id="cats"><option>Residence</option><option>Retail</option><option>Workspace</option><option>Hospitality</option></datalist><datalist id="types"><option>Interior Design</option><option>Architecture</option><option>Architecture & Interiors</option></datalist>
     <div class="two">${fld('Year', 'year')}${fld('Heading under the cover', 'heading', { hint: 'Optional. e.g. Interior Design & Retail' })}</div>
-    <div class="two">${fld('Segment', 'segment', { hint: 'Optional' })}${fld('Niche', 'niche', { hint: 'Optional' })}</div>
+    <div class="two">${fld('Project type', 'segment', { hint: 'Optional. e.g. Fashion & Retail' })}${fld('Location', 'location', { hint: 'Optional. e.g. Chennai' })}</div>
     <label class="f">Cover picture <small>The picture on the home page card and at the top of the project page.</small></label>${mediaBlock('cardImage', false)}
-    ${fld('About the project', 'summary', { area: 1, hint: 'A few sentences. Leave a blank line between paragraphs.' })}
+    ${fld('Project overview', 'summary', { area: 1, hint: 'A few sentences. Leave a blank line between paragraphs.' })}
     <div class="sect">Pictures<small>Add many at once. Under each picture, choose its layout (Full width or Half) and drag the ⠿ handle to set the order.</small></div>
     <label class="f">More pictures of the project</label>${mediaBlock('gallery', true)}
+    <div class="sect">On phones<small>Optional. Phone screens are tall and narrow, so you can use different pictures, a different order and different layouts there. Anything you leave empty falls back to the laptop version.</small></div>
+    <label class="f">Cover picture for phones <small>Used instead of the cover above on phones.</small></label>${mediaBlock('cardImageMobile', false)}
+    <label class="f">Pictures for phones <small>Its own order and layout. <button type="button" class="btn btn--ghost" style="padding:4px 10px;font-size:12px" data-act="m-copy">Copy the laptop pictures here</button></small></label>${mediaBlock('galleryMobile', true)}
     <label class="f">Photos of us working at the site <small>These scroll sideways on the project page.</small></label>${mediaBlock('siteImages', true)}
     <div class="sect">Client review<small>Shown after the pictures.</small></div>
     <label class="f">Client's photo</label>${mediaBlock('reviewPhoto', false)}
@@ -299,7 +316,7 @@ function projectForm(id) {
     <div class="sect">Options</div>
     <label class="tog"><input type="checkbox" data-f="published" data-root="1" ${d.published ? 'checked' : ''}> Show on website</label>
     <p class="err" id="perr"></p>
-    <div class="savebar"><button class="btn" type="submit" id="psave">${isNew ? 'Add project' : 'Save changes'}</button><a class="btn btn--ghost" href="#/projects">Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-proj" style="margin-left:auto">Delete</button>'}</div>
+    <div class="savebar"><button class="btn" type="submit" id="psave">${isNew ? 'Add project' : 'Save changes'}</button><a class="btn btn--ghost" href="#/projects" data-discard>Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-proj" style="margin-left:auto">Delete</button>'}</div>
   </form>`, 'projects');
 }
 
@@ -309,9 +326,9 @@ function reviewsView() {
 }
 function reviewForm(id) {
   const isNew = id === 'new';
-  if (!S.draft || S.draft._id !== id) {
+  if (!S.draft || S.draft._id !== id || S.draft._t !== 'reviews') {
     const r = isNew ? { name: '', role: '', quote: '', photo: '', project: '', published: true, sort_order: S.reviews.length + 1 } : structuredClone(S.reviews.find((x) => x.id === id));
-    if (!r) return shell('<div class="empty"><b>Review not found</b></div>', 'reviews'); r._id = id; S.draft = r;
+    if (!r) return shell('<div class="empty"><b>Review not found</b></div>', 'reviews'); r._id = id; r._t = 'reviews'; S.draft = S.drafts['reviews/' + id] = r;
   }
   const d = S.draft;
   const fld = (l, n, area) => `<label class="f">${l}${area ? `<textarea class="in" data-f="${n}" data-root="1">${esc(d[n])}</textarea>` : `<input class="in" data-f="${n}" data-root="1" value="${esc(d[n])}">`}</label>`;
@@ -320,7 +337,42 @@ function reviewForm(id) {
   <form class="form" id="rf" novalidate>${fld('Client\'s name', 'name')}${fld('Client\'s role', 'role')}${fld('Review', 'quote', 1)}${fld('Project it is about', 'project')}
     <label class="f">Client's photo</label>${mediaBlock('photo', false)}
     <label class="tog"><input type="checkbox" data-f="published" data-root="1" ${d.published ? 'checked' : ''}> Show on website</label><p class="err" id="perr"></p>
-    <div class="savebar"><button class="btn" type="submit">${isNew ? 'Add review' : 'Save changes'}</button><a class="btn btn--ghost" href="#/reviews">Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-rev" style="margin-left:auto">Delete</button>'}</div></form>`, 'reviews');
+    <div class="savebar"><button class="btn" type="submit">${isNew ? 'Add review' : 'Save changes'}</button><a class="btn btn--ghost" href="#/reviews" data-discard>Cancel</a>${isNew ? '' : '<button type="button" class="btn btn--danger" data-act="del-rev" style="margin-left:auto">Delete</button>'}</div></form>`, 'reviews');
+}
+
+/* Every picture on the website that is not part of a project or review. `def` is the picture the site ships with. */
+const SERVICE_SLOTS = [
+  ['service-1', 'Architecture', 'The picture on the Architecture card.', ''],
+  ['service-2', 'Interior Design', 'The picture on the Interior Design card.', ''],
+  ['service-3-before', 'Renovation: before', 'The “before” side of the Renovation slider.', ''],
+  ['service-3-after', 'Renovation: after', 'The “after” side of the Renovation slider.', ''],
+  ['service-4', 'Project Management', 'The picture on the Project Management card.', ''],
+];
+const SLOTS = [
+  ['hero', 'Home page: big background', 'The full-screen picture behind “Kavya Atelier” when the site opens.', '/backdrop-t1.jpg'],
+  ['footer', 'Footer sketch', 'The drawing at the bottom of the home page and the About page.', '/footer-villa.jpg'],
+  ['about-portrait', 'About page: portrait', 'Your photo in the “people” section. Tall (4:5) pictures fit best.', '/about/kavya.webp'],
+  ['about-sketch', 'About page: room sketch', 'The picture at the top of the About page. The moving sunlight is drawn to fit the windows of the current sketch, so a different picture may need the light adjusted.', '/about/room-sketch.webp'],
+  ['process-1', 'Process: Initial Consultation', 'The picture on the card for this stage, above its text. Until you add one, the card shows an image placeholder.', ''],
+  ['process-2', 'Process: Site Visit', '', ''], ['process-3', 'Process: Concept Development', '', ''], ['process-4', 'Process: Execution & Site Supervision', '', ''], ['process-5', 'Process: Final Styling & Handover', '', ''],
+];
+function picCard([k, name, hint, def]) {
+  const url = S.pics[k] || def, mk = k + '-m', mUrl = S.pics[mk];
+  return `<div class="pc"><div class="pc__img" style="${bg(url)}">${url ? '' : 'No picture yet'}</div>
+    <div class="pc__b"><b>${esc(name)}</b>${hint ? `<span>${esc(hint)}</span><br>` : ''}<span class="chip ${S.pics[k] ? 'chip--contacted' : ''}">Laptop: ${S.pics[k] ? 'your picture' : def ? 'original picture' : 'empty'}</span>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><label class="btn btn--sage" style="cursor:pointer">${url ? 'Replace' : 'Add picture'}<input type="file" hidden accept="image/*" data-act="pic-add" data-slot="${k}"></label>
+    ${S.pics[k] ? `<button type="button" class="btn btn--ghost" data-act="pic-reset" data-slot="${k}">${def ? 'Use original' : 'Remove'}</button>` : ''}</div>
+    <div class="pc__m"><div class="pc__mimg" style="${bg(mUrl)}">${mUrl ? '' : '📱'}</div><div><span class="chip ${mUrl ? 'chip--contacted' : ''}">Phone: ${mUrl ? 'its own picture' : 'same as laptop'}</span>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><label class="btn btn--sage" style="cursor:pointer">${mUrl ? 'Replace' : 'Add phone picture'}<input type="file" hidden accept="image/*" data-act="pic-add" data-slot="${mk}"></label>
+      ${mUrl ? `<button type="button" class="btn btn--ghost" data-act="pic-reset" data-slot="${mk}">Use laptop picture</button>` : ''}</div></div></div></div></div>`;
+}
+function picturesView() {
+  return shell(`<div class="head"><div><h1>Site pictures</h1><p>Change any picture on the website. Each one has a laptop picture and an optional phone picture, since the two screens are different shapes. It goes live a moment after you pick it. Services, projects and reviews have their own sections.</p></div></div>
+    <div class="cards">${SLOTS.map(picCard).join('')}</div>`, 'pictures');
+}
+function servicesView() {
+  return shell(`<div class="head"><div><h1>Services</h1><p>The four service cards on the home page. The names and text stay the same; here you only change the pictures.</p></div></div>
+    <div class="cards">${SERVICE_SLOTS.map(picCard).join('')}</div>`, 'services');
 }
 
 function settingsView() {
@@ -341,8 +393,10 @@ function settingsView() {
 /* ================= router ================= */
 function render() {
   const [a, b] = S.route; let h;
-  if (a === 'projects') h = b ? projectForm(b) : projectsView();
+  if (a === 'services') h = servicesView();
+  else if (a === 'projects') h = b ? projectForm(b) : projectsView();
   else if (a === 'reviews') h = b ? reviewForm(b) : reviewsView();
+  else if (a === 'pictures') h = picturesView();
   else if (a === 'settings') h = settingsView();
   else h = enquiriesView(a === 'enquiries' ? b : undefined);
   const keep = document.activeElement && document.activeElement.matches('[data-act="notes"]');
@@ -352,16 +406,18 @@ function render() {
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   bindForms();
 }
-function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = null; window.scrollTo(0, 0); render(); }
+function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = S.drafts[S.route.slice(0, 2).join('/')] || null; window.scrollTo(0, 0); render(); }
+/* unsaved edits stay while she visits another page; Save, Cancel, Delete or Discard clears them */
+const dropDraft = (k) => { delete S.drafts[k]; };
+document.addEventListener('click', (e) => { const d = e.target.closest('[data-discard]'); if (d) dropDraft(S.route.slice(0, 2).join('/')); });
 
 function bindForms() {
   const pf = $('#pf'), rf = $('#rf'); const form = pf || rf; if (!form) return;
-  form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file') return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
+  form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file') return; S.draft._dirty = true; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const d = S.draft, D = d.data, err = $('#perr'); err.textContent = '';
     if (pf) {
-      const need = [[d.title.trim(), 'the project name'], [D.cardImage, 'a cover picture'], [(D.summary || '').trim(), 'the "About the project" text'], [D.gallery.length, 'at least one picture in "More pictures"']].find((x) => !x[0]);
-      if (need) { err.textContent = 'Please add ' + need[1] + ', so the project page looks complete.'; return; }
+      if (!d.title.trim()) { err.textContent = 'Please add the project name. Everything else is optional.'; return; }
     } else if (!d.name.trim() || !d.quote.trim()) { err.textContent = 'Please add the client’s name and the review.'; return; }
     const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
     try {
@@ -373,13 +429,19 @@ function bindForms() {
         const row = { name: d.name.trim(), role: d.role, quote: d.quote.trim(), photo: d.photo || (d.data && d.data.photo) || '', project: d.project, published: !!d.published, sort_order: Number(d.sort_order) || 0 };
         if (d._id !== 'new') row.id = d._id; const saved = await api.save('reviews', row); upsertLocal('reviews', saved);
       }
-      toast('Saved', DEMO ? 'Demo mode: not stored anywhere.' : 'It is now saved.'); location.hash = '#/' + (pf ? 'projects' : 'reviews');
+      toast('Saved', DEMO ? 'Demo mode: not stored anywhere.' : 'It is now saved.'); dropDraft(d._t + '/' + d._id); location.hash = '#/' + (pf ? 'projects' : 'reviews');
     } catch (x) { console.error(x); err.textContent = 'Could not save: ' + (x.message || x); btn.disabled = false; }
   });
 }
 const upsertLocal = (t, row) => { const l = S[t], i = l.findIndex((x) => x.id === row.id); if (i >= 0) l[i] = row; else l.push(row); l.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)); };
 
 /* ================= actions (click / change) ================= */
+// Optimistic update: change the screen first, then ask the server. If the server says no, put everything back and say so.
+async function optimistic(list, id, change, save) {
+  const i = S[list].findIndex((x) => x.id === id), before = structuredClone(S[list][i]);
+  change(S[list][i]); render();
+  try { await save(S[list][i]); } catch (err) { S[list][i] = before; render(); throw err; }
+}
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
   const act = el.dataset.act, id = el.dataset.id;
@@ -387,33 +449,43 @@ document.addEventListener('click', async (ev) => {
     if (act === 'filter') { S.filter = el.dataset.v; render(); }
     else if (act === 'publish-site') { el.disabled = true; const ok = await refreshSite(true); el.disabled = false; toast(ok ? 'Website updated' : 'Could not update the website', ok ? 'Visitors see the latest projects and reviews within a minute.' : (S.siteErr || ''), '', !ok); }
     else if (act === 'status') {
-      const e = S.enquiries.find((x) => x.id === id), v = el.dataset.v; e.status = v;
-      if (v === 'contacted' && !e.follow_up_at) startPlan(e);                     // contacted: first reminder in 3 days, plan runs a month
-      else if (v === 'followup') { if (!e.follow_up_at) startPlan(e, 0); }        // marked for follow-up: due now
-      else if (v === 'closed' || v === 'new') e.follow_up_at = null;              // done (or reset): no more reminders
-      await api.save('enquiries', { id, status: e.status, ...planFields(e) }); render();
+      const v = el.dataset.v;
+      await optimistic('enquiries', id, (e) => {
+        e.status = v;
+        if (v === 'contacted' && !e.follow_up_at) startPlan(e);                     // contacted: first reminder in 3 days, plan runs a month
+        else if (v === 'followup') { if (!e.follow_up_at) startPlan(e, 0); }        // marked for follow-up: due now
+        else if (v === 'closed' || v === 'new') e.follow_up_at = null;              // done (or reset): no more reminders
+      }, (e) => api.save('enquiries', { id, status: e.status, ...planFields(e) }));
     }
     else if (act === 'followed-up') {
-      const e = S.enquiries.find((x) => x.id === id); e.follow_ups_done = (e.follow_ups_done || 0) + 1; e.status = 'contacted';
-      const next = Date.now() + GAP * DAY;
-      e.follow_up_at = next <= new Date(e.follow_up_until).getTime() + DAY ? new Date(next).toISOString() : null;   // stop after the month
-      await api.save('enquiries', { id, status: e.status, ...planFields(e) }); render();
+      await optimistic('enquiries', id, (e) => {
+        e.follow_ups_done = (e.follow_ups_done || 0) + 1; e.status = 'contacted';
+        const next = Date.now() + GAP * DAY;
+        e.follow_up_at = next <= new Date(e.follow_up_until).getTime() + DAY ? new Date(next).toISOString() : null;   // stop after the month
+      }, (e) => api.save('enquiries', { id, status: e.status, ...planFields(e) }));
     }
-    else if (act === 'stop-plan') { const e = S.enquiries.find((x) => x.id === id); e.follow_up_at = null; await api.save('enquiries', { id, ...planFields(e) }); render(); }
-    else if (act === 'del-enq') { if (confirm('Delete this enquiry for good? This cannot be undone.')) { await api.del('enquiries', id); S.enquiries = S.enquiries.filter((x) => x.id !== id); location.hash = '#/enquiries'; } }
-    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { await api.del('projects', S.draft._id); S.projects = S.projects.filter((x) => x.id !== S.draft._id); location.hash = '#/projects'; } }
-    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { await api.del('reviews', S.draft._id); S.reviews = S.reviews.filter((x) => x.id !== S.draft._id); location.hash = '#/reviews'; } }
+    else if (act === 'stop-plan') { await optimistic('enquiries', id, (e) => { e.follow_up_at = null; }, (e) => api.save('enquiries', { id, ...planFields(e) })); }
+    else if (act === 'del-enq') { if (confirm('Delete this enquiry for good? This cannot be undone.')) { const keep = S.enquiries; S.enquiries = keep.filter((x) => x.id !== id); location.hash = '#/enquiries'; try { await api.del('enquiries', id); } catch (err) { S.enquiries = keep; render(); throw err; } } }
+    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { const keep = S.projects, pid = S.draft._id; S.projects = keep.filter((x) => x.id !== pid); dropDraft('projects/' + pid); location.hash = '#/projects'; try { await api.del('projects', pid); } catch (err) { S.projects = keep; render(); throw err; } } }
+    else if (act === 'drop-draft') { dropDraft(el.dataset.k); render(); }
+    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { const keep = S.reviews, rid = S.draft._id; S.reviews = keep.filter((x) => x.id !== rid); dropDraft('reviews/' + rid); location.hash = '#/reviews'; try { await api.del('reviews', rid); } catch (err) { S.reviews = keep; render(); throw err; } } }
     else if (act === 'm-del') { const f = el.dataset.f, D = S.draft.data, tgt = S.draft.data; if (Array.isArray(D[f])) D[f].splice(+el.dataset.i, 1); else { D[f] = ''; if (S.draft.photo !== undefined) S.draft.photo = ''; } refreshMedia(f); }
     else if (act === 'm-mv') { const f = el.dataset.f, a = S.draft.data[f], i = +el.dataset.i, j = i + +el.dataset.d; [a[i], a[j]] = [a[j], a[i]]; refreshMedia(f); }
     else if (act === 'img-edit') {
       const f = el.dataset.f, i = +el.dataset.i, D = S.draft.data;
-      const cur = f === 'gallery' ? D.gallery[i].src : i >= 0 ? D[f][i] : D[f];
+      const cur = isLay(f) ? D[f][i].src : i >= 0 ? D[f][i] : D[f];
       const file = await editImage(cur); if (!file) return;
       toast('Saving picture…'); const url = await api.upload(file);
-      if (f === 'gallery') D.gallery[i].src = url; else if (i >= 0) D[f][i] = url; else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
+      if (isLay(f)) D[f][i].src = url; else if (i >= 0) D[f][i] = url; else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
       refreshMedia(f); toast('Picture updated');
     }
-    else if (act === 'm-size') { S.draft.data.gallery[+el.dataset.i].size = el.dataset.v; refreshMedia('gallery'); }
+    else if (act === 'pic-reset') {
+      const slot = el.dataset.slot, keep = S.pics[slot]; delete S.pics[slot]; render();
+      try { if (!DEMO) { const { error } = await sb.from('site_images').delete().eq('slot', slot); if (error) throw error; refreshSite(); } toast('Original picture restored'); }
+      catch (err) { S.pics[slot] = keep; render(); throw err; }
+    }
+    else if (act === 'm-size') { const f = el.dataset.f || 'gallery'; S.draft.data[f][+el.dataset.i].size = el.dataset.v; refreshMedia(f); }
+    else if (act === 'm-copy') { const D = S.draft.data; if (!D.galleryMobile.length || confirm('Replace the phone pictures with a copy of the laptop ones?')) { D.galleryMobile = structuredClone(D.gallery); refreshMedia('galleryMobile'); } }
     else if (act === 'push-on') await enablePush();
     else if (act === 'push-off') await disablePush();
     else if (act === 'push-test') { const r = await navigator.serviceWorker.ready; r.showNotification('Test notification', { body: 'This is how new enquiries will look.', icon: '/dashboard/icon-192.png', data: { url: '/dashboard/#/enquiries' } }); }
@@ -422,6 +494,20 @@ document.addEventListener('click', async (ev) => {
 });
 document.addEventListener('change', async (ev) => {
   const el = ev.target;
+  if (el.dataset.act === 'm-pos') {   // choose a number to move the picture to that place
+    const f = el.dataset.f || 'gallery', g = S.draft.data[f], from = +el.dataset.i, to = +el.value; const [it] = g.splice(from, 1); g.splice(to, 0, it); refreshMedia(f); return;
+  }
+  if (el.dataset.act === 'pic-add') {
+    const slot = el.dataset.slot, file = el.files[0]; if (!file) return;
+    if (file.size > 50 * 1024 * 1024) { toast('File too big', file.name + ' is over 50 MB.', '', true); return; }
+    const btn = el.closest('label'); btn.firstChild.textContent = 'Uploading…';
+    try {
+      const url = await api.upload(file);
+      if (!DEMO) { const { error } = await sb.from('site_images').upsert({ slot, url, updated_at: new Date().toISOString() }); if (error) throw error; refreshSite(); }
+      S.pics[slot] = url; toast('Picture saved', 'The website updates in a moment.');
+    } catch (x) { console.error(x); toast('Could not save the picture', /site_images/.test(x.message || '') ? 'The pictures table has not been created yet.' : (x.message || String(x)), '', true); }
+    render(); return;
+  }
   if (el.dataset.act === 'm-add') {
     const f = el.dataset.f, multi = el.dataset.multi === '1', files = [...el.files]; if (!files.length) return;
     const ad = el.closest('.add, .lt--add'); ad.classList.add('busy'); ad.firstChild.textContent = 'Uploading…';
@@ -429,7 +515,7 @@ document.addEventListener('change', async (ev) => {
       for (const file of files) {
         if (file.size > 50 * 1024 * 1024) { toast('File too big', file.name + ' is over 50 MB.', '', true); continue; }
         const url = await api.upload(file), D = S.draft.data;
-        if (f === 'gallery') D.gallery.push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
+        if (isLay(f)) (D[f] ||= []).push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
       }
     } catch (x) { console.error(x); toast('Upload failed', x.message || String(x), '', true); }
     refreshMedia(f);
@@ -441,10 +527,11 @@ document.addEventListener('focusout', async (ev) => {
   }
 });
 function refreshMedia(f) {
+  if (S.draft) S.draft._dirty = true;
   const old = $(`[data-media="${f}"]`); if (!old) return;
   const multi = !!old.querySelector('input[data-multi="1"]') || Array.isArray(S.draft.data[f]);
   const kind = old.querySelector('input[data-kind="video"]') || f === 'videos' ? 'video' : 'image';
-  if (f === 'gallery') { old.outerHTML = layoutBlock(); return; }
+  if (isLay(f)) { old.outerHTML = layoutBlock(f); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = mediaBlock(f, multi, kind); old.replaceWith(tmp.firstElementChild);
 }
 
@@ -460,8 +547,8 @@ document.addEventListener('pointerdown', (ev) => {
   };
   const up = () => {
     h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
-    const order = [...grid.querySelectorAll('.lt[data-i]')].map((n) => +n.dataset.i), g = S.draft.data.gallery;
-    S.draft.data.gallery = order.map((i) => g[i]); refreshMedia('gallery');
+    const f = grid.closest('[data-media]').dataset.media, order = [...grid.querySelectorAll('.lt[data-i]')].map((n) => +n.dataset.i), g = S.draft.data[f];
+    S.draft.data[f] = order.map((i) => g[i]); refreshMedia(f);
   };
   h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
 });
@@ -495,6 +582,7 @@ function gotEnquiry(e) {
 /* ================= boot ================= */
 async function load() {
   [S.enquiries, S.projects, S.reviews] = await Promise.all([api.list('enquiries'), api.list('projects'), api.list('reviews')]);
+  try { S.pics = Object.fromEntries(((DEMO ? demoDb.site_images : (await sb.from('site_images').select('slot,url')).data) || []).map((x) => [x.slot, x.url])); } catch { S.pics = {}; }
   try { S.audit = DEMO ? demoDb.audit_log : (await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(25)).data || []; } catch { S.audit = []; }
 }
 async function start() {

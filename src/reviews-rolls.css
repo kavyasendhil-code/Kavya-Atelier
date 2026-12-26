@@ -212,7 +212,8 @@
 
 /* v7: no captions under the rolls; the loop never pauses (the cursor sits on the sheet after the click) */
 .rl-label { display: none !important; }
-.rl-marq:hover .rl-track { animation-play-state: running !important; }
+.rl-marq .rl-track { animation-play-state: running; }
+.rl-marq.rl-hold .rl-track { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .rl-track { animation: rlStep var(--dur, 49s) linear infinite !important; overflow: visible; } .rl-marq { overflow: hidden; } }
 
 /* ---- v8: plain paper sheet, photographed paper rolls as the side poles ---- */
@@ -282,3 +283,61 @@
 .rl-roll img.rl-img-d { display: none; }
 .dark .rl-roll img.rl-img-l { display: none; }
 .dark .rl-roll img.rl-img-d { display: block; border-radius: 0; filter: none; -webkit-mask-image: none; mask-image: none; }
+
+/* v14: the side rollers redrawn as real paper rolls on wooden dowels.
+   The roll is shaded like a cylinder, its top end shows the spiral of wound paper, a walnut dowel with a turned knob sticks out of both ends,
+   and the sheet tucks under the roll with a soft shadow. */
+.rl-rod, .rl-rod--r { position: relative; flex: none; z-index: 3; width: 42px; margin: -30px -14px -34px; border-radius: 21px / 8px; border: 0;
+  background:
+    radial-gradient(ellipse 4px 1.6px at 50% 8px, #3a2a1c 0 70%, transparent 100%) top center / 42px 16px no-repeat,
+    repeating-radial-gradient(ellipse 21px 7.5px at 50% 8px, rgba(92, 78, 52, .34) 0 .8px, rgba(255, 255, 255, 0) .8px 2.4px) top center / 42px 16px no-repeat,
+    repeating-linear-gradient(0deg, rgba(120, 108, 84, .05) 0 1px, transparent 1px 5px),
+    linear-gradient(90deg, #aaa493 0%, #cdc8b8 9%, #e9e5d8 22%, #f9f7f0 38%, #fffefb 50%, #f4f2ea 63%, #dcd8c9 80%, #b9b4a3 94%, #9d9786 100%);
+  box-shadow: 0 18px 22px -10px rgba(0, 0, 0, .38), 0 2px 3px rgba(0, 0, 0, .22);
+  -webkit-mask-image: none; mask-image: none; filter: none; mix-blend-mode: normal; transform: none; }
+.rl-rod::before, .rl-rod::after { content: ""; position: absolute; left: 50%; right: auto; width: 22px; height: 34px; margin: 0 0 0 -11px; border-radius: 0; z-index: -1; transform: none; box-shadow: none;
+  background:
+    radial-gradient(circle 5px at 7px 6px, rgba(255, 232, 196, .65), transparent) 50% 0 / 22px 20px no-repeat,
+    radial-gradient(circle 10px at 11px 10px, transparent 5px, rgba(20, 10, 4, .5) 9.4px, transparent 10px) 50% 0 / 22px 20px no-repeat,
+    radial-gradient(circle 10px at 11px 10px, #8a6140 0 9.6px, transparent 10px) 50% 0 / 22px 20px no-repeat,
+    linear-gradient(90deg, #1f130a 0%, #6d4c31 30%, #9a7550 46%, #5a3d27 70%, #21140b 100%) 50% 100% / 9px 20px no-repeat; }
+.rl-rod::before { top: -30px; bottom: auto; }
+.rl-rod::after { bottom: -30px; top: auto; transform: scaleY(-1); }
+/* the sheet slides out from underneath each roll */
+.rl-sheet { box-shadow: inset 16px 0 16px -12px rgba(0, 0, 0, .34), inset -16px 0 16px -12px rgba(0, 0, 0, .34), 0 22px 40px -8px rgba(0, 0, 0, .22); }
+@media (max-width: 800px) {
+  .rl-rod, .rl-rod--r { width: 28px; margin: -20px -9px -24px; border-radius: 14px / 6px; }
+  .rl-rod::before, .rl-rod::after { width: 16px; margin-left: -8px; height: 24px; background-size: 16px 14px, 16px 14px, 16px 14px, 6px 14px; }
+  .rl-rod::before { top: -21px; } .rl-rod::after { bottom: -21px; }
+}
+/* leave room above and below for the dowel ends */
+.rl-stage { height: min(560px, calc(100svh - 150px)); }
+@media (max-width: 800px) { .rl-stage { height: min(640px, calc(100svh - 120px)); } }
+
+/* v15: modern white rollers, matching the rest of the site. No wood, no spiral: a clean white cylinder with a soft shadow and slim white end caps. */
+.rl-rod, .rl-rod--r { width: 30px; margin: -26px -10px -26px; border-radius: 15px;
+  background: linear-gradient(90deg, #dcdcd8 0%, #f1f1ee 16%, #ffffff 40%, #ffffff 58%, #eeeeea 82%, #d3d3cf 100%);
+  box-shadow: 0 16px 26px -10px rgba(0, 0, 0, .3), 0 0 0 1px rgba(0, 0, 0, .06); }
+.rl-rod::before, .rl-rod::after { left: 50%; width: 38px; height: 9px; margin: 0 0 0 -19px; border-radius: 5px; z-index: 0; transform: none;
+  background: linear-gradient(90deg, #d9d9d5, #ffffff 45%, #e4e4e0); box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 3px 6px rgba(0, 0, 0, .12); }
+.rl-rod::before { top: -6px; bottom: auto; } .rl-rod::after { bottom: -6px; top: auto; }
+@media (max-width: 800px) {
+  .rl-rod, .rl-rod--r { width: 20px; margin: -18px -7px; border-radius: 10px; }
+  .rl-rod::before, .rl-rod::after { width: 26px; margin-left: -13px; height: 7px; }
+}
+.rl-stage { height: min(600px, calc(100svh - 110px)); }
+@media (max-width: 800px) { .rl-stage { height: min(640px, calc(100svh - 90px)); } }
+
+/* v17: bigger pop-up */
+.rl-stage { width: min(1140px, 88vw); height: min(660px, calc(100svh - 110px)); }
+.rl-sheet-in, .rl-card { width: calc(min(1140px, 88vw) - 28px); }
+@media (max-width: 800px) {
+  .rl-stage { width: 94vw; height: min(660px, calc(100svh - 90px)); }
+  .rl-sheet-in, .rl-card { width: calc(94vw - 24px); }
+}
+
+/* previous / next review buttons on the sheet */
+.rl-bottom > .rl-nav { display: flex; gap: 8px; opacity: 1; letter-spacing: 0; }
+.rl-arrow { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(17, 17, 17, .35); background: transparent; color: #111; font-size: 18px; line-height: 1; cursor: pointer; transition: background .3s, color .3s; }
+.rl-arrow:hover { background: #111; color: #fff; }
+.rl-arrow:focus-visible { outline: 2px solid #111; outline-offset: 3px; }

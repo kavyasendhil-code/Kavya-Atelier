@@ -23,3 +23,19 @@ export async function loadContent() {
 }
 
 export const content = await loadContent();
+
+/* Pictures Kavya replaced in the dashboard ("Site pictures"). Only our own storage addresses are accepted. */
+export const siteImages = (() => {
+  const out = {}, src = content && content.images;
+  const phone = matchMedia('(max-width: 767px)').matches;   // phones can have their own picture for each slot (stored as "<slot>-m")
+  const ok = (u) => typeof u === 'string' && SUPABASE_URL && u.startsWith(SUPABASE_URL + '/storage/');
+  if (src && typeof src === 'object') for (const k of Object.keys(src)) {
+    if (k.endsWith('-m')) continue;
+    const m = src[k + '-m'], l = src[k];
+    out[k] = phone && ok(m) ? m : ok(l) ? l : '';
+    if (!out[k]) delete out[k];
+  }
+  if (src && typeof src === 'object' && phone) for (const k of Object.keys(src)) if (k.endsWith('-m') && ok(src[k]) && !out[k.slice(0, -2)]) out[k.slice(0, -2)] = src[k];
+  return out;
+})();
+for (const img of document.querySelectorAll('img[data-site-img]')) { const u = siteImages[img.dataset.siteImg]; if (u) img.src = u; }

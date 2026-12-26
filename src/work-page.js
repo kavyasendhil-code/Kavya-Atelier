@@ -1,3 +1,4 @@
+import './mail-link.js';
 import gsap from 'gsap';
 import { trackWhatsApp } from './lead.js';
 trackWhatsApp(() => document.title.replace(/ — Kavya Atelier.*/, ''));
@@ -47,7 +48,7 @@ if (!project) {
   const md = document.querySelector('meta[name=description]'); if (md && project.summary) md.content = String(project.summary).replace(/\s+/g, ' ').slice(0, 155);
   const wa = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(
     `Hey! I saw the ${project.title} project on your website and I'd like to know more about it: the budget, timeline and how you worked on it. Could you share the details?`);
-  const paras = String(project.summary).split(/\r?\n\s*\r?\n/).map((x) => `<p>${esc(x.trim())}</p>`).join('');
+  const paras = String(project.summary || '').split(/\r?\n\s*\r?\n/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('');
 
   // layout comes from each picture's shape: wide pictures run full width, tall or square ones sit two side by side
   // A picture can be a plain path (layout decided automatically) or { src, size: 'full' | 'half' } chosen by Kavya in the dashboard.
@@ -92,28 +93,28 @@ if (!project) {
           <button class="wp-arrow" data-dir="-1" aria-label="Previous">${back.replace('width="18" height="18"', 'width="20" height="20"')}</button>
           <button class="wp-arrow" data-dir="1" aria-label="Next">${next}</button>
         </div></div>
-      <div class="wp-related__row">${others.map((x) => `<a href="${x.href}" class="wp-rel"><img src="${esc(x.cardImage)}" alt="" loading="lazy" decoding="async" /><span>${esc(x.title)}</span></a>`).join('')}</div>
+      <div class="wp-related__row">${others.map((x) => `<a href="${x.href}" class="wp-rel"><img src="${esc(x.cardImage || '')}" alt="" loading="lazy" decoding="async" /><span>${esc(x.title)}</span></a>`).join('')}</div>
     </section>` : '';
 
   root.innerHTML = `
     <header class="wp-hero">
-      <div class="wp-hero__media"><img src="${esc(project.coverImage || project.cardImage)}" alt="${esc(project.title)}" /></div>
+      <div class="wp-hero__media">${project.coverImage || project.cardImage ? `<img src="${esc(project.coverImage || project.cardImage)}" alt="${esc(project.title)}" fetchpriority="high" decoding="async" />` : ''}</div>
       <div class="wp-hero__shade"></div>
       <a class="wp-back" href="/work.html">${back}<span>Go Back</span></a>
-      <h1 class="wp-title"><span class="wp-title__line"><span>${esc(project.title.toUpperCase())}</span></span></h1>
+      <h1 class="wp-title"><span class="wp-title__line"><span>${esc(project.title)}</span></span></h1>
     </header>
     <section class="wp-summary">
-      <h2 class="wp-cat">${esc(project.heading || project.type)}</h2>
+      ${(project.heading || project.type) ? `<h2 class="wp-cat">${esc(project.heading || project.type)}</h2>` : ''}
       <div class="wp-grid">
-        <div class="wp-copy"><h3 class="wp-label">THE PROJECT SUMMARY :</h3>${paras}</div>
+        ${paras ? `<div class="wp-copy"><h3 class="wp-label">PROJECT OVERVIEW :</h3>${paras}</div>` : ''}
         <div class="wp-meta">
-          ${project.segment ? `<div><h3 class="wp-label">SEGMENT :</h3><p>${esc(project.segment)}</p></div>` : ''}
-          ${project.niche ? `<div><h3 class="wp-label">NICHE :</h3><p>${esc(project.niche)}</p></div>` : ''}
+          ${project.segment ? `<div><h3 class="wp-label">PROJECT TYPE :</h3><p>${esc(project.segment)}</p></div>` : ''}
+          ${project.location ? `<div><h3 class="wp-label">LOCATION :</h3><p>${esc(project.location)}</p></div>` : ''}
           <div class="wp-ask"><a class="wp-wa" href="${wa}" target="_blank" rel="noopener"><span>Want to know the budget?</span><b>Ask us on WhatsApp &rarr;</b></a></div>
         </div>
       </div>
     </section>
-    <section class="wp-gallery">${gallery}</section>
+    ${gallery ? `<section class="wp-gallery">${gallery}</section>` : ''}
     ${strip}
     ${review}
     ${video}

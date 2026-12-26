@@ -1,0 +1,8 @@
+.mailnote { position: fixed; z-index: 400; left: 50%; bottom: clamp(16px, 4vh, 36px); transform: translateX(-50%); width: min(92vw, 440px); box-sizing: border-box; padding: 16px 44px 16px 18px; border-radius: 16px;
+  background: #111; color: #fff; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); font: 14px/1.4 Inter, system-ui, sans-serif; }
+.mailnote p { margin: 0 0 12px; opacity: .85; }
+.mailnote div { display: flex; flex-wrap: wrap; gap: 8px; }
+.mailnote__btn { display: inline-block; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .45); background: transparent; color: #fff; font: inherit; text-decoration: none; cursor: pointer; transition: background .25s, color .25s; }
+.mailnote__btn:first-child { background: #94c4b8; border-color: #94c4b8; color: #0c1f1c; }
+.mailnote__btn:hover { background: #fff; color: #111; border-color: #fff; }
+.mailnote__x { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }

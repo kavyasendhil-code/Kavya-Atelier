@@ -107,3 +107,6 @@ img { display: block; max-width: 100%; }
 .wp-video__ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f4f4f1; color: #8a8a85; border: 1px dashed #cfcfc8; font-size: 15px; letter-spacing: .04em; }
 html.dark .wp-video__ph { background: #1b1b1b; color: #8c8c8c; border-color: #333; }
 .wp-back { padding-block: 10px; }
+/* a project with no cover picture still gets a calm dark opening */
+.wp-hero__media:empty { background: #1d2422; }
+.wp-title { font-family: "Fraunces", Georgia, serif; text-transform: none; letter-spacing: -.02em; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
