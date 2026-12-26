@@ -84,7 +84,7 @@ if (!project) {
 
   // process video
   const vids = [...[].concat(project.videos || []).map((x) => (typeof x === 'string' ? x : x && x.url)), project.videoUrl].map(videoHtml).filter(Boolean);
-  const video = `<section class="wp-video"><h2 class="wp-h2">The process</h2>${vids.length ? vids.join('') : '<div class="wp-video__frame wp-video__ph"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg><span>Process video coming soon</span></div>'}</section>`;
+  const video = vids.length ? `<section class="wp-video"><h2 class="wp-h2">The process</h2>${vids.join('')}</section>` : '';   // nothing to show: no empty box
 
   const others = projects.filter((x) => x.slug !== project.slug).slice(0, 6);
   const related = others.length ? `<section class="wp-related">

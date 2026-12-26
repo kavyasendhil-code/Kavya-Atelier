@@ -967,3 +967,7 @@ html:not(.dark) .nav.on-hero .nav__menu { background: #fff; }
 
 /* project names on the home cards use the same serif as the service headings */
 .card__name { font-family: var(--serif); font-weight: 400; text-transform: none; letter-spacing: -.02em; line-height: 1.12; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
+
+/* the serif has descenders (g, j, y): give the name box room so they are not cut off */
+.card__name { height: 1.3em; line-height: 1.3; padding-bottom: 0; }
+@media (max-width: 800px) { .card__name { height: auto; max-height: 2.6em; line-height: 1.2; } }
