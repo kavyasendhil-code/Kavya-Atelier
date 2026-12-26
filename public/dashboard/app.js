@@ -567,11 +567,13 @@ document.addEventListener('pointerdown', (ev) => {
     grid.insertBefore(tile, kids.indexOf(tile) < kids.indexOf(over) ? over.nextSibling : over);
   };
   const up = () => {
-    h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    tile.classList.remove('lt--drag');
     const f = grid.closest('[data-media]').dataset.media, order = [...grid.querySelectorAll('.lt[data-i]')].map((n) => +n.dataset.i), g = S.draft.data[f];
     S.draft.data[f] = order.map((i) => g[i]); refreshMedia(f);
   };
-  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  // listen on the page, not the handle: moving the tile in the DOM drops pointer capture, which used to swallow pointerup
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 });
 
 /* ================= notifications ================= */
