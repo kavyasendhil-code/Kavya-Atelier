@@ -45,6 +45,25 @@ const demoDb = {
   site_images: [],
   audit_log: [{ id: 3, at: ago(30), action: 'UPDATE', table_name: 'projects', detail: { title: 'Fashion Wonder', changed: ['data'] } }, { id: 2, at: ago(300), action: 'UPDATE', table_name: 'enquiries', detail: { title: 'Hari Stone Works', changed: ['status'] } }, { id: 1, at: ago(2000), action: 'INSERT', table_name: 'reviews', detail: { title: 'Anita Rao' } }],
 };
+/* Some files arrive with no type (the browser could not tell what they are). Work it out from the name; convert other picture kinds
+   Chrome can read; and explain clearly when it is a kind we cannot use (iPhone HEIC). */
+const EXT_TYPE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', jpe: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+const OK_TYPES = new Set(Object.values(EXT_TYPE));
+async function normalizeFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (/heic|heif/i.test(file.type) || /^(heic|heif)$/.test(ext)) throw new Error('“' + file.name + '” is an iPhone HEIC photo, which websites can’t show. Please export or save it as a JPG and upload that.');
+  let type = OK_TYPES.has(file.type) ? file.type : EXT_TYPE[ext] || '';
+  if (!type && (file.type.startsWith('image/') || !file.type)) {                       // other picture kinds (bmp, tiff, svg-less): redraw as WebP if the browser can read it
+    try {
+      const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/webp', 0.9));
+      if (blob) return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+    } catch { /* fall through to the message below */ }
+  }
+  if (!type) throw new Error('“' + file.name + '” is not a picture or video type the website can use. Please use a JPG, PNG or WebP picture (or an MP4 video).');
+  return type === file.type ? file : new File([file], file.name, { type });
+}
+
 /* Pictures are shrunk before upload (long edge 2200 px, WebP/JPEG ~82%). Visitors download these, so a 6 MB phone photo would cost
    bandwidth on every view; the shrunk copy looks the same on screen and is usually under 400 KB. Never makes a file bigger. */
 async function shrink(file) {
@@ -98,6 +117,7 @@ const api = {
   async del(t, id) { if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; } const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; if (t === 'projects' || t === 'reviews') refreshSite(); },
   async upload(file) {
     if (DEMO) return URL.createObjectURL(file);
+    file = await normalizeFile(file);
     file = await shrink(file);
     const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/avif': 'avif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }[file.type] || (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
     const path = new Date().getFullYear() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
@@ -514,7 +534,8 @@ document.addEventListener('change', async (ev) => {
     try {
       for (const file of files) {
         if (file.size > 50 * 1024 * 1024) { toast('File too big', file.name + ' is over 50 MB.', '', true); continue; }
-        const url = await api.upload(file), D = S.draft.data;
+        let url; try { url = await api.upload(file); } catch (x) { console.error(x); toast('Skipped one file', x.message || String(x), '', true); continue; }   // one bad file does not stop the others
+        const D = S.draft.data;
         if (isLay(f)) (D[f] ||= []).push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
       }
     } catch (x) { console.error(x); toast('Upload failed', x.message || String(x), '', true); }
