@@ -6,6 +6,7 @@ dist
 public/colour-demo.html
 .backup/
 chat-history.md
+chat-history2.md
 review.md
 test-reports/
 .env

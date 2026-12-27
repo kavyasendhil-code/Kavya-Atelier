@@ -15,6 +15,10 @@ export const projects = (fromDb || fromFiles)
       if (p.cardImageMobile) p = { ...p, cardImage: p.cardImageMobile, coverImage: p.cardImageMobile };
       if (Array.isArray(p.galleryMobile) && p.galleryMobile.length) p = { ...p, gallery: p.galleryMobile };
     }
+    if (!p.cardImage) {   // no cover chosen: use the first gallery picture instead of an empty box
+      const g = Array.isArray(p.gallery) ? p.gallery[0] : null, first = typeof g === 'string' ? g : g && (g.src || g.image);
+      if (typeof first === 'string' && first) p = { ...p, cardImage: first };
+    }
     const hasPage = true;   // only the name is required; the page leaves out whatever is empty
     return { ...p, hasPage, href: hasPage ? `/project.html?p=${encodeURIComponent(p.slug)}` : '#' };
   })

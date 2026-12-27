@@ -1,5 +1,54 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" />
-<title>Page not found | Kavya Atelier</title><link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#94C4B8;color:#0c1f1c;font:400 18px/1.5 Georgia,serif;text-align:center;padding:24px}h1{font-weight:400;font-size:clamp(40px,8vw,72px);margin:0 0 8px}a{display:inline-block;margin-top:18px;padding:12px 22px;border-radius:99px;background:#0c1f1c;color:#fff;text-decoration:none;font:500 15px system-ui,sans-serif}</style></head>
-<body><main><h1>Page not found</h1><p>That page doesn&rsquo;t exist or has moved.</p><a href="/">Back to the website</a></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Page not found | Kavya Atelier</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..700,0..100,0..1;1,9..144,300..700,0..100,0..1&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root { --page:#fff; --ink:#111; --sub:#5d6461; --teal:#4e8d80; --wall:#1d3a33; --r1:#dcebe6; --r2:#cfe3db; --r3:#bcd8ce; --btn:#94c4b8; --btnink:#0c1f1c; --serif:"Fraunces",Georgia,serif; --font:"Inter",system-ui,sans-serif; }
+    @media (prefers-color-scheme: dark) { :root { --page:#0b0b0b; --ink:#f4f4f4; --sub:#a3aaa7; --teal:#94c4b8; --wall:#dcebe6; --r1:#27413a; --r2:#2c4a42; --r3:#26433b; } .logo { filter: invert(1); } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; background: var(--page); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+    header { padding: 22px clamp(20px, 5vw, 56px); }
+    .logo { height: 38px; width: auto; display: block; }
+    main { display: grid; align-content: center; justify-items: center; text-align: center; padding: 12px clamp(20px, 5vw, 56px) 40px; gap: clamp(22px, 4vh, 36px); }
+    .big { margin: 0; font: 300 clamp(120px, min(30vw, 28svh), 340px)/.8 var(--serif); letter-spacing: -.03em; font-variation-settings: "SOFT" 100, "opsz" 144; color: color-mix(in oklab, var(--teal) 34%, transparent); transform: scaleY(1.55); transform-origin: 50% 60%; padding: .2em 0 .16em; margin-bottom: 0; user-select: none; }
+    .kicker { margin: 0; font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--sub); }
+    h1 { margin: 0; font: 300 clamp(34px, 6vw, 64px)/1.08 var(--serif); letter-spacing: -.015em; font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 144; text-wrap: balance; }
+    h1 em { color: var(--teal); }
+    p.lead { margin: 14px auto 0; max-width: 34em; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; color: var(--sub); }
+    .go { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .go a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px; font-size: 15px; font-weight: 500; text-decoration: none; color: var(--ink); border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent); transition: transform .2s ease, background .2s ease; }
+    .go a:first-child { background: var(--btn); border-color: var(--btn); color: var(--btnink); }
+    .go a:hover { transform: translateY(-2px); }
+    .go a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    footer { padding: 20px; text-align: center; font-size: 13px; color: var(--sub); }
+    @media (prefers-reduced-motion: no-preference) {
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+      @keyframes fade { from { opacity: 0; } }
+    }
+  </style>
+</head>
+<body>
+  <header><a href="/" aria-label="Kavya Atelier, home"><img class="logo" src="/ka-mark.png" alt="KA" /></a></header>
+  <main>
+    <p class="big" aria-hidden="true">404</p>
+    <div>
+      <p class="kicker">Page not found</p>
+      <h1>This room isn&rsquo;t on <em>the plan.</em></h1>
+      <p class="lead">The page you were looking for has moved, or the link has a typo. Let&rsquo;s get you back to the rest of the house.</p>
+    </div>
+    <nav class="go" aria-label="Where to next"><a href="/">Back to home</a><a href="/work.html">See our projects</a><a href="/enquiry.html">Start an enquiry</a></nav>
+  </main>
+  <footer>Kavya Atelier &middot; Architecture &amp; interiors, Chennai</footer>
+</body>
+</html>

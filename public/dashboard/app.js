@@ -4,6 +4,8 @@ import { editImage } from '/dashboard/editor.js';
 const C = window.KA_CONFIG || {};
 const DEMO = !C.supabaseUrl || !C.supabaseAnonKey;
 const $ = (s, r = document) => r.querySelector(s);
+// a plain copy of our data; older browsers have no structuredClone, and without this a project would silently not open there
+const clone = (x) => (typeof structuredClone === 'function' ? structuredClone(x) : x === undefined ? x : JSON.parse(JSON.stringify(x)));
 const esc = (s = '') => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // anything that goes into a CSS url(...) or a link: only http(s), blob: or a site path, with every risky character encoded
 const safeUrl = (u) => { u = String(u ?? '').trim(); return /^(https:\/\/|http:\/\/localhost|blob:|\/[^/])/.test(u) ? u.replace(/["'()\\\s<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) : ''; };
@@ -80,7 +82,7 @@ async function shrink(file) {
 }
 
 /* The website reads ONE cached JSON file (not the database), so after every project/review change we rewrite it. */
-let siteTimer = 0, siteBusy = false;
+let siteChain = Promise.resolve(true), siteBusy = 0;
 async function publishSite() {
   const [p, r, im] = await Promise.all([
     sb.from('projects').select('slug,title,published,sort_order,data').eq('published', true).order('sort_order'),
@@ -92,29 +94,32 @@ async function publishSite() {
   const body = JSON.stringify({ v: 1, at: new Date().toISOString(), projects: p.data, reviews: r.data, images });
   const { error } = await sb.storage.from('site').upload('content.json', new Blob([body], { type: 'application/json' }), { upsert: true, cacheControl: '60', contentType: 'application/json' });
   if (error) throw error;
+  try { localStorage.removeItem('ka-content-v1'); } catch { /* blocked */ }   // so this browser shows the new version of the website at once
 }
-function refreshSite(now = false) {
-  if (DEMO) return Promise.resolve();
-  clearTimeout(siteTimer);
-  return new Promise((resolve) => { siteTimer = setTimeout(async () => {       // wait a moment so several quick saves become one update
-    try { siteBusy = true; await publishSite(); S.siteErr = ''; resolve(true); }
-    catch (e) { console.error(e); S.siteErr = e.message || 'failed'; toast('Saved, but the website is not updated yet', 'Open Settings and tap “Update website now”.', '#/settings', true); resolve(false); }
-    finally { siteBusy = false; }
-  }, now ? 0 : 1200); });
+/* One update at a time, in order, so an older copy can never overwrite a newer one. Resolves true/false, never throws. */
+function refreshSite() {
+  if (DEMO) return Promise.resolve(true);
+  siteBusy++;
+  siteChain = siteChain.then(async () => {
+    try { await publishSite(); S.siteErr = ''; return true; }
+    catch (e) { console.error(e); S.siteErr = e.message || 'failed'; toast('Saved, but the website is not updated yet', 'Open Settings and tap “Update website now”.', '#/settings', true); return false; }
+    finally { siteBusy--; }
+  });
+  return siteChain;
 }
 let sb = null, listeners = [];
 const api = {
   async list(t) {
-    if (DEMO) return structuredClone(demoDb[t]).sort(t === 'enquiries' ? (a, b) => b.created_at.localeCompare(a.created_at) : (a, b) => a.sort_order - b.sort_order);
+    if (DEMO) return clone(demoDb[t]).sort(t === 'enquiries' ? (a, b) => b.created_at.localeCompare(a.created_at) : (a, b) => a.sort_order - b.sort_order);
     const q = sb.from(t).select('*'); const { data, error } = await (t === 'enquiries' ? q.order('created_at', { ascending: false }) : q.order('sort_order'));
     if (error) throw error; return data;
   },
   async save(t, row) {
     if (DEMO) { const l = demoDb[t]; if (row.id) { Object.assign(l.find((x) => x.id === row.id), row); } else { row = { ...row, id: 'n' + Math.random().toString(36).slice(2, 8), created_at: new Date().toISOString() }; l.push(row); } return row; }
     const { data, error } = row.id ? await sb.from(t).update(row).eq('id', row.id).select().single() : await sb.from(t).insert(row).select().single();
-    if (error) throw error; if (t === 'projects' || t === 'reviews') refreshSite(); return data;
+    if (error) throw error; if (t === 'projects' || t === 'reviews') await refreshSite(); return data;
   },
-  async del(t, id) { if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; } const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; if (t === 'projects' || t === 'reviews') refreshSite(); },
+  async del(t, id) { if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; } const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; if (t === 'projects' || t === 'reviews') await refreshSite(); },
   async upload(file) {
     if (DEMO) return URL.createObjectURL(file);
     file = await normalizeFile(file);
@@ -161,7 +166,8 @@ const pageLabel = (p) => {
   const proj = /[?&]p=([^&]+)/.exec(String(p));
   return path === '/project' && proj ? 'Project page: ' + decodeURIComponent(proj[1]).replace(/-/g, ' ') : base;
 };
-const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '') || 'project';   // a name with no English letters still needs a page address
+const freeSlug = (title) => { const base = slugify(title), used = new Set(S.projects.map((p) => p.slug)); let s = base, n = 2; while (used.has(s)) s = base + '-' + n++; return s; };
 const waNumber = (p = '') => { const d = String(p).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
 const toast = (title, body = '', href = '', err = false) => {
   const t = document.createElement(href ? 'a' : 'div'); t.className = 'toast' + (err ? ' toast--err' : ''); if (href) t.href = href;
@@ -282,6 +288,10 @@ function projectsView() {
     <div class="pc__b"><b>${esc(p.title)}</b><span>${esc([p.data.category, p.data.year].filter(Boolean).join(' · '))}</span><br><span class="chip ${p.published ? 'chip--contacted' : ''}">${p.published ? 'On website' : 'Hidden'}</span></div></a>`).join('') || '<div class="empty"><b>No projects yet</b>Add your first one.</div>'}</div>`, 'projects');
 }
 
+// pictures still uploading into a form: d._up counts them per field, so Save can wait for them
+const upStart = (d, f) => { (d._up ||= {})[f] = (d._up[f] || 0) + 1; };
+const upEnd = (d, f) => { d._up[f]--; };
+const uploading = (d, f) => !!(d && d._up && (f ? d._up[f] : Object.values(d._up).some(Boolean)));
 const isLay = (f) => f === 'gallery' || f === 'galleryMobile';
 function layoutBlock(f = 'gallery') {
   const items = S.draft.data[f] || (S.draft.data[f] = []);
@@ -290,7 +300,7 @@ function layoutBlock(f = 'gallery') {
     <div class="lt__bar"><button type="button" class="lt__sz ${g.size === 'full' ? 'on' : ''}" data-act="m-size" data-f="${f}" data-i="${i}" data-v="full">▭ Full width</button><button type="button" class="lt__sz ${g.size === 'half' ? 'on' : ''}" data-act="m-size" data-f="${f}" data-i="${i}" data-v="half">▯▯ Half (pairs up)</button>
     <button type="button" class="lt__e" data-act="img-edit" data-f="${f}" data-i="${i}">✎ Edit</button><select class="lt__n" data-act="m-pos" data-f="${f}" data-i="${i}" aria-label="Position">${items.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${k + 1}</option>`).join('')}</select><button type="button" class="lt__x" data-act="m-del" data-f="${f}" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('');
   return `<div data-media="${f}"><p class="hint">Drag a picture by its ⠿ handle to change the order. <b>Full width</b> runs across the whole page. Two <b>Half</b> pictures in a row sit side by side. The grid below is a live preview of the page.</p>
-    <div class="lgrid">${tiles}<label class="lt lt--add">+ Add pictures<input type="file" hidden multiple accept="image/*" data-act="m-add" data-f="${f}" data-multi="1" data-kind="image"></label></div></div>`;
+    <div class="lgrid">${tiles}<label class="lt lt--add ${uploading(S.draft, f) ? 'busy' : ''}">${uploading(S.draft, f) ? 'Uploading…' : '+ Add pictures'}<input type="file" hidden multiple accept="image/*" data-act="m-add" data-f="${f}" data-multi="1" data-kind="image"></label></div></div>`;
 }
 function mediaBlock(name, multi, kind = 'image') {
   if (isLay(name)) return layoutBlock(name);
@@ -300,13 +310,13 @@ function mediaBlock(name, multi, kind = 'image') {
     ${multi && i > 0 ? `<button type="button" class="l" data-act="m-mv" data-f="${name}" data-i="${i}" data-d="-1" aria-label="Move earlier">‹</button>` : ''}
     ${multi && i < items.length - 1 ? `<button type="button" class="r" data-act="m-mv" data-f="${name}" data-i="${i}" data-d="1" aria-label="Move later">›</button>` : ''}</div>`).join('');
   const showAdd = multi || !items.length;
-  return `<div class="media" data-media="${name}">${thumbs}${showAdd ? `<label class="add">+ ${kind === 'video' ? 'Add video' : multi ? 'Add pictures' : 'Add picture'}<input type="file" hidden ${multi ? 'multiple' : ''} accept="${kind === 'video' ? 'video/*' : 'image/*'}" data-act="m-add" data-f="${name}" data-multi="${multi ? 1 : 0}" data-kind="${kind}"></label>` : ''}</div>`;
+  return `<div class="media" data-media="${name}">${thumbs}${showAdd ? `<label class="add ${uploading(S.draft, name) ? 'busy' : ''}">${uploading(S.draft, name) ? 'Uploading…' : kind === 'video' ? '+ Add video' : multi ? '+ Add pictures' : '+ Add picture'}<input type="file" hidden ${multi ? 'multiple' : ''} accept="${kind === 'video' ? 'video/*' : 'image/*'}" data-act="m-add" data-f="${name}" data-multi="${multi ? 1 : 0}" data-kind="${kind}"></label>` : ''}</div>`;
 }
 
 function projectForm(id) {
   const isNew = id === 'new';
   if (!S.draft || S.draft._id !== id || S.draft._t !== 'projects') {
-    const p = isNew ? { title: '', published: true, sort_order: S.projects.length + 1, data: { year: String(new Date().getFullYear()), gallery: [], siteImages: [], videos: [] } } : structuredClone(S.projects.find((x) => x.id === id));
+    const p = isNew ? { title: '', published: true, sort_order: S.projects.length + 1, data: { year: String(new Date().getFullYear()), gallery: [], siteImages: [], videos: [] } } : clone(S.projects.find((x) => x.id === id));
     if (!p) return shell('<div class="empty"><b>Project not found</b></div>', 'projects');
     p.data.gallery = (Array.isArray(p.data.gallery) ? p.data.gallery : []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.galleryMobile = (Array.isArray(p.data.galleryMobile) ? p.data.galleryMobile : []).map((g) => (typeof g === 'string' ? { src: g, size: 'full' } : { src: g.src || g.image, size: g.size || 'full' })); p.data.siteImages ||= []; p.data.videos ||= []; p._id = id; p._t = 'projects'; S.draft = S.drafts['projects/' + id] = p;
   }
@@ -347,7 +357,7 @@ function reviewsView() {
 function reviewForm(id) {
   const isNew = id === 'new';
   if (!S.draft || S.draft._id !== id || S.draft._t !== 'reviews') {
-    const r = isNew ? { name: '', role: '', quote: '', photo: '', project: '', published: true, sort_order: S.reviews.length + 1 } : structuredClone(S.reviews.find((x) => x.id === id));
+    const r = isNew ? { name: '', role: '', quote: '', photo: '', project: '', published: true, sort_order: S.reviews.length + 1 } : clone(S.reviews.find((x) => x.id === id));
     if (!r) return shell('<div class="empty"><b>Review not found</b></div>', 'reviews'); r._id = id; r._t = 'reviews'; S.draft = S.drafts['reviews/' + id] = r;
   }
   const d = S.draft;
@@ -412,6 +422,13 @@ function settingsView() {
 
 /* ================= router ================= */
 function render() {
+  try { draw(); }
+  catch (x) {   // never leave a click doing nothing: say what went wrong
+    console.error(x);
+    $('#app').innerHTML = shell('<div class="empty"><b>This page could not open</b>Reload the page. If it happens again, update your browser, then send this message: ' + esc((x && x.message) || x) + '</div>', S.route[0]);
+  }
+}
+function draw() {
   const [a, b] = S.route; let h;
   if (a === 'services') h = servicesView();
   else if (a === 'projects') h = b ? projectForm(b) : projectsView();
@@ -426,7 +443,22 @@ function render() {
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   bindForms();
 }
-function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = S.drafts[S.route.slice(0, 2).join('/')] || null; window.scrollTo(0, 0); render(); }
+/* Background news (a new enquiry, coming back to the tab) must not rebuild a page where she is typing or choosing pictures:
+   on a phone the photo picker hides the page, and rebuilding it on return threw the chosen pictures away. */
+function softRender() {
+  const [a, b] = S.route;
+  if (!(a === 'pictures' || a === 'services' || ((a === 'projects' || a === 'reviews') && b))) { render(); return; }
+  const n = unread() + dueCount(); document.title = (n ? `(${n}) ` : '') + 'Kavya Atelier · Dashboard';
+  document.querySelectorAll('.badge[data-n]').forEach((x) => { x.dataset.n = n; x.textContent = n || ''; });
+}
+addEventListener('beforeunload', (e) => { if (siteBusy || Object.values(S.drafts).some((d) => uploading(d))) e.preventDefault(); });
+function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = S.drafts[S.route.slice(0, 2).join('/')] || null; window.scrollTo(0, 0); render(); freshen(); }
+/* Projects and reviews can be changed from another laptop or phone, so ask for the newest list each time one is opened. */
+const gone = new Set();
+async function freshen() {
+  const [t, id] = S.route; if (DEMO || !(t === 'projects' || t === 'reviews') || (id && (id === 'new' || S[t].some((x) => x.id === id)))) return;
+  try { const l = (await api.list(t)).filter((x) => !gone.has(x.id)); S[t] = l; if (S.route[0] === t && S.route[1] === id && !S.draft) render(); } catch (x) { console.error(x); }
+}
 /* unsaved edits stay while she visits another page; Save, Cancel, Delete or Discard clears them */
 const dropDraft = (k) => { delete S.drafts[k]; };
 document.addEventListener('click', (e) => { const d = e.target.closest('[data-discard]'); if (d) dropDraft(S.route.slice(0, 2).join('/')); });
@@ -439,18 +471,22 @@ function bindForms() {
     if (pf) {
       if (!d.title.trim()) { err.textContent = 'Please add the project name. Everything else is optional.'; return; }
     } else if (!d.name.trim() || !d.quote.trim()) { err.textContent = 'Please add the client’s name and the review.'; return; }
-    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true; const label = btn.textContent;
     try {
+      if (uploading(d)) { btn.textContent = 'Waiting for pictures…'; while (uploading(d)) await new Promise((r) => setTimeout(r, 150)); }   // never save without pictures that are still on their way
+      btn.textContent = 'Saving…';
       if (pf) {
-        const row = { title: d.title.trim(), slug: d.slug || slugify(d.title), published: !!d.published, sort_order: Number(d.sort_order) || 0, data: D };
+        const row = { title: d.title.trim(), slug: d.slug || freeSlug(d.title), published: !!d.published, sort_order: Number(d.sort_order) || 0, data: D };
         if (d._id !== 'new') row.id = d._id;
-        const saved = await api.save('projects', row); upsertLocal('projects', saved);
+        let saved; try { saved = await api.save('projects', row); }
+        catch (x) { if (x.code !== '23505' || row.id) throw x; row.slug = row.slug.slice(0, 70) + '-' + Date.now().toString(36); saved = await api.save('projects', row); }   // same name already added on another device
+        upsertLocal('projects', saved);
       } else {
         const row = { name: d.name.trim(), role: d.role, quote: d.quote.trim(), photo: d.photo || (d.data && d.data.photo) || '', project: d.project, published: !!d.published, sort_order: Number(d.sort_order) || 0 };
         if (d._id !== 'new') row.id = d._id; const saved = await api.save('reviews', row); upsertLocal('reviews', saved);
       }
-      toast('Saved', DEMO ? 'Demo mode: not stored anywhere.' : 'It is now saved.'); dropDraft(d._t + '/' + d._id); location.hash = '#/' + (pf ? 'projects' : 'reviews');
-    } catch (x) { console.error(x); err.textContent = 'Could not save: ' + (x.message || x); btn.disabled = false; }
+      toast('Saved', DEMO ? 'Demo mode: not stored anywhere.' : d.published && !S.siteErr ? 'The website is updated.' : 'It is now saved.'); dropDraft(d._t + '/' + d._id); if (S.draft === d) location.hash = '#/' + (pf ? 'projects' : 'reviews');
+    } catch (x) { console.error(x); err.textContent = 'Could not save: ' + (x.message || x); btn.disabled = false; btn.textContent = label; }
   });
 }
 const upsertLocal = (t, row) => { const l = S[t], i = l.findIndex((x) => x.id === row.id); if (i >= 0) l[i] = row; else l.push(row); l.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)); };
@@ -458,7 +494,7 @@ const upsertLocal = (t, row) => { const l = S[t], i = l.findIndex((x) => x.id ==
 /* ================= actions (click / change) ================= */
 // Optimistic update: change the screen first, then ask the server. If the server says no, put everything back and say so.
 async function optimistic(list, id, change, save) {
-  const i = S[list].findIndex((x) => x.id === id), before = structuredClone(S[list][i]);
+  const i = S[list].findIndex((x) => x.id === id), before = clone(S[list][i]);
   change(S[list][i]); render();
   try { await save(S[list][i]); } catch (err) { S[list][i] = before; render(); throw err; }
 }
@@ -467,7 +503,7 @@ document.addEventListener('click', async (ev) => {
   const act = el.dataset.act, id = el.dataset.id;
   try {
     if (act === 'filter') { S.filter = el.dataset.v; render(); }
-    else if (act === 'publish-site') { el.disabled = true; const ok = await refreshSite(true); el.disabled = false; toast(ok ? 'Website updated' : 'Could not update the website', ok ? 'Visitors see the latest projects and reviews within a minute.' : (S.siteErr || ''), '', !ok); }
+    else if (act === 'publish-site') { el.disabled = true; const ok = await refreshSite(); el.disabled = false; toast(ok ? 'Website updated' : 'Could not update the website', ok ? 'Visitors see the latest projects and reviews within a minute.' : (S.siteErr || ''), '', !ok); }
     else if (act === 'status') {
       const v = el.dataset.v;
       await optimistic('enquiries', id, (e) => {
@@ -486,18 +522,18 @@ document.addEventListener('click', async (ev) => {
     }
     else if (act === 'stop-plan') { await optimistic('enquiries', id, (e) => { e.follow_up_at = null; }, (e) => api.save('enquiries', { id, ...planFields(e) })); }
     else if (act === 'del-enq') { if (confirm('Delete this enquiry for good? This cannot be undone.')) { const keep = S.enquiries; S.enquiries = keep.filter((x) => x.id !== id); location.hash = '#/enquiries'; try { await api.del('enquiries', id); } catch (err) { S.enquiries = keep; render(); throw err; } } }
-    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { const keep = S.projects, pid = S.draft._id; S.projects = keep.filter((x) => x.id !== pid); dropDraft('projects/' + pid); location.hash = '#/projects'; try { await api.del('projects', pid); } catch (err) { S.projects = keep; render(); throw err; } } }
+    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { const keep = S.projects, pid = S.draft._id; gone.add(pid); S.projects = keep.filter((x) => x.id !== pid); dropDraft('projects/' + pid); location.hash = '#/projects'; try { await api.del('projects', pid); } catch (err) { gone.delete(pid); S.projects = keep; render(); throw err; } } }
     else if (act === 'drop-draft') { dropDraft(el.dataset.k); render(); }
-    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { const keep = S.reviews, rid = S.draft._id; S.reviews = keep.filter((x) => x.id !== rid); dropDraft('reviews/' + rid); location.hash = '#/reviews'; try { await api.del('reviews', rid); } catch (err) { S.reviews = keep; render(); throw err; } } }
+    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { const keep = S.reviews, rid = S.draft._id; gone.add(rid); S.reviews = keep.filter((x) => x.id !== rid); dropDraft('reviews/' + rid); location.hash = '#/reviews'; try { await api.del('reviews', rid); } catch (err) { gone.delete(rid); S.reviews = keep; render(); throw err; } } }
     else if (act === 'm-del') { const f = el.dataset.f, D = S.draft.data, tgt = S.draft.data; if (Array.isArray(D[f])) D[f].splice(+el.dataset.i, 1); else { D[f] = ''; if (S.draft.photo !== undefined) S.draft.photo = ''; } refreshMedia(f); }
     else if (act === 'm-mv') { const f = el.dataset.f, a = S.draft.data[f], i = +el.dataset.i, j = i + +el.dataset.d; [a[i], a[j]] = [a[j], a[i]]; refreshMedia(f); }
     else if (act === 'img-edit') {
-      const f = el.dataset.f, i = +el.dataset.i, D = S.draft.data;
+      const f = el.dataset.f, i = +el.dataset.i, d = S.draft, D = d.data, item = isLay(f) ? D[f][i] : null;
       const cur = isLay(f) ? D[f][i].src : i >= 0 ? D[f][i] : D[f];
       const file = await editImage(cur); if (!file) return;
-      toast('Saving picture…'); const url = await api.upload(file);
-      if (isLay(f)) D[f][i].src = url; else if (i >= 0) D[f][i] = url; else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
-      refreshMedia(f); toast('Picture updated');
+      toast('Saving picture…'); let url; upStart(d, f); try { url = await api.upload(file); } finally { upEnd(d, f); }
+      if (item) item.src = url; else if (i >= 0) { const k = D[f].indexOf(cur); if (k >= 0) D[f][k] = url; } else { D[f] = url; if (d.photo !== undefined) d.photo = url; }
+      d._dirty = true; if (S.draft === d) refreshMedia(f); toast('Picture updated');
     }
     else if (act === 'pic-reset') {
       const slot = el.dataset.slot, keep = S.pics[slot]; delete S.pics[slot]; render();
@@ -505,7 +541,7 @@ document.addEventListener('click', async (ev) => {
       catch (err) { S.pics[slot] = keep; render(); throw err; }
     }
     else if (act === 'm-size') { const f = el.dataset.f || 'gallery'; S.draft.data[f][+el.dataset.i].size = el.dataset.v; refreshMedia(f); }
-    else if (act === 'm-copy') { const D = S.draft.data; if (!D.galleryMobile.length || confirm('Replace the phone pictures with a copy of the laptop ones?')) { D.galleryMobile = structuredClone(D.gallery); refreshMedia('galleryMobile'); } }
+    else if (act === 'm-copy') { const D = S.draft.data; if (!D.galleryMobile.length || confirm('Replace the phone pictures with a copy of the laptop ones?')) { D.galleryMobile = clone(D.gallery); refreshMedia('galleryMobile'); } }
     else if (act === 'push-on') await enablePush();
     else if (act === 'push-off') await disablePush();
     else if (act === 'push-test') { const r = await navigator.serviceWorker.ready; r.showNotification('Test notification', { body: 'This is how new enquiries will look.', icon: '/dashboard/icon-192.png', data: { url: '/dashboard/#/enquiries' } }); }
@@ -530,16 +566,17 @@ document.addEventListener('change', async (ev) => {
   }
   if (el.dataset.act === 'm-add') {
     const f = el.dataset.f, multi = el.dataset.multi === '1', files = [...el.files]; if (!files.length) return;
-    const ad = el.closest('.add, .lt--add'); ad.classList.add('busy'); ad.firstChild.textContent = 'Uploading…';
+    const d = S.draft; if (!d) return;                                        // the form these pictures belong to, even if she opens another page meanwhile
+    upStart(d, f); const ad = el.closest('.add, .lt--add'); ad.classList.add('busy'); ad.firstChild.textContent = 'Uploading…';
     try {
       for (const file of files) {
         if (file.size > 50 * 1024 * 1024) { toast('File too big', file.name + ' is over 50 MB.', '', true); continue; }
         let url; try { url = await api.upload(file); } catch (x) { console.error(x); toast('Skipped one file', x.message || String(x), '', true); continue; }   // one bad file does not stop the others
-        const D = S.draft.data;
-        if (isLay(f)) (D[f] ||= []).push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (S.draft.photo !== undefined) S.draft.photo = url; }
+        const D = d.data;
+        if (isLay(f)) (D[f] ||= []).push({ src: url, size: 'full' }); else if (multi) (D[f] ||= []).push(url); else { D[f] = url; if (d.photo !== undefined) d.photo = url; }
       }
     } catch (x) { console.error(x); toast('Upload failed', x.message || String(x), '', true); }
-    refreshMedia(f);
+    upEnd(d, f); d._dirty = true; if (S.draft === d) refreshMedia(f);
   }
 });
 document.addEventListener('focusout', async (ev) => {
@@ -599,7 +636,7 @@ function gotEnquiry(e) {
   if (S.enquiries.some((x) => x.id === e.id)) return; S.enquiries.unshift(e);
   const wa = e.source === 'whatsapp';
   toast(wa ? 'You might have a WhatsApp enquiry' : e.kind === 'vendor' ? 'New vendor enquiry' : 'New client enquiry', wa ? (e.project ? 'Someone tapped WhatsApp on ' + e.project + '. Check your WhatsApp.' : 'Someone tapped WhatsApp. Check your WhatsApp.') : [e.name, e.type || e.supply].filter(Boolean).join(' · '), '#/enquiries/' + e.id);
-  beep(); render();
+  beep(); softRender();
 }
 
 /* ================= boot ================= */
@@ -623,7 +660,7 @@ async function start() {
     try { await load(); } catch (x) { console.error(x); $('#app').innerHTML = '<main class="login"><div class="login__box"><b>Could not load the dashboard.</b><p class="err">' + esc(x.message || x) + '</p><p>Check that schema.sql was run in Supabase.</p></div></main>'; return; }
     route();
     sb.channel('enq').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'enquiries' }, (p) => gotEnquiry(p.new)).subscribe();
-    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.enquiries = await api.list('enquiries'); render(); } catch {} } });
+    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.enquiries = await api.list('enquiries'); softRender(); } catch {} } });
   };
   // sign out after 60 minutes without use, and after 12 hours in any case
   const IDLE = 60 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, born = Date.now(); let last = Date.now();

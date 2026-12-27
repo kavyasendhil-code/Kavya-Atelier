@@ -3,17 +3,18 @@
 // Order of preference: fresh browser copy -> the CDN file -> the last copy this browser saw -> the files shipped with the site.
 import { SUPABASE_URL } from './supabase-config.js';
 
-const KEY = 'ka-content-v1', FRESH_MS = 5 * 60 * 1000, WAIT_MS = 1500;
+const KEY = 'ka-content-v1', FRESH_MS = 30 * 1000;   // only long enough to make clicking from page to page instant
+const reloaded = () => { try { return performance.getEntriesByType('navigation')[0].type === 'reload'; } catch { return false; } };
 
 function readCache() { try { const c = JSON.parse(localStorage.getItem(KEY)); return c && c.d && Array.isArray(c.d.projects) ? c : null; } catch { return null; } }
 
 export async function loadContent() {
   const cached = readCache();
-  if (cached && Date.now() - cached.t < FRESH_MS) return cached.d;          // returning visitor: instant, no network
+  if (cached && !reloaded() && Date.now() - cached.t < FRESH_MS) return cached.d;   // moving between pages: instant. Reload always asks for the newest
   if (!SUPABASE_URL) return cached ? cached.d : null;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT_MS);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), cached ? 3000 : 6000);   // on slow internet, wait rather than show old or sample projects
   try {
-    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/site/content.json`, { signal: ctl.signal });
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/site/content.json`, { signal: ctl.signal, cache: 'no-cache' });
     if (r.ok) {
       const d = await r.json();
       if (d && Array.isArray(d.projects) && Array.isArray(d.reviews)) { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d })); } catch { /* storage full or blocked */ } return d; }

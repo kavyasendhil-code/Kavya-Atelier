@@ -20,14 +20,15 @@ img { display: block; max-width: 100%; }
 .wp-title__line > span { display: block; }
 
 /* 2. summary */
-.wp-summary { padding: 150px 32px 0; }
+.wp-summary { padding: 120px 32px 0; }
 .wp-cat { font-size: 30px; font-weight: 500; margin-bottom: 40px; }
-.wp-grid { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 100px; align-items: stretch; }
+.wp-grid { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 96px; align-items: start; }
 .wp-copy { max-width: 512px; }
-.wp-copy p { font-size: 18px; line-height: 28px; text-align: justify; margin-top: 16px; }
+.wp-copy p { font-size: 18px; line-height: 28px; margin-top: 16px; }
+.wp-copy .wp-label + p { margin-top: 8px; }
 .wp-label { font-size: 20px; font-weight: 400; color: var(--mute); text-transform: uppercase; }
-.wp-meta { padding-left: 40px; display: flex; flex-direction: column; justify-content: space-between; }
-.wp-meta p { font-size: 18px; line-height: 28px; margin-top: 16px; }
+.wp-meta { padding-left: 40px; display: flex; flex-direction: column; gap: 36px; }
+.wp-meta p { font-size: 18px; line-height: 28px; margin-top: 8px; }
 
 /* 3. gallery */
 .wp-gallery { padding: 0 32px; }
@@ -54,14 +55,13 @@ img { display: block; max-width: 100%; }
 @media (max-width: 900px) {
   .wp-summary { padding: 96px 16px 0; }
   .wp-grid { grid-template-columns: 1fr; gap: 40px; margin-bottom: 64px; }
-  .wp-meta { padding-left: 0; gap: 32px; }
+  .wp-meta { padding-left: 0; gap: 28px; }
   .wp-gallery, .wp-related { padding-left: 16px; padding-right: 16px; }
   .wp-pair { grid-template-columns: 1fr; }
   .wp-rel { flex-basis: 80%; }
   .wp-back, .wp-title { left: 16px; }
 }
 
-.wp-ask { margin-top: 8px; }
 .wp-wa { display: inline-flex; flex-direction: column; gap: 6px; padding: 18px 24px; border-radius: 18px; background: var(--ink); color: var(--page); transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; }
 .wp-wa span { font-size: clamp(20px, 2vw, 28px); line-height: 1.1; letter-spacing: -.02em; }
 .wp-wa b { font-size: 13px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; opacity: .75; }

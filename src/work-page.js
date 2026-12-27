@@ -40,11 +40,14 @@ const back = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const next = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 (async () => {
+const headTag = (tag, attrs) => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); document.head.append(e); };
 if (!project) {
+  headTag('meta', { name: 'robots', content: 'noindex' });   // Google should not list a page for a project that no longer exists
   root.innerHTML = `<header class="wp-hero"><a class="wp-back" href="/work.html">${back}<span>Go Back</span></a>
     <h1 class="wp-title"><span class="wp-title__line"><span>NOT FOUND</span></span></h1></header>`;
 } else {
   document.title = `${project.title} — Kavya Atelier`;
+  headTag('link', { rel: 'canonical', href: `https://kavyaatelier.com/project.html?p=${encodeURIComponent(project.slug)}` });
   const md = document.querySelector('meta[name=description]'); if (md && project.summary) md.content = String(project.summary).replace(/\s+/g, ' ').slice(0, 155);
   const wa = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(
     `Hey! I saw the ${project.title} project on your website and I'd like to know more about it: the budget, timeline and how you worked on it. Could you share the details?`);
@@ -105,11 +108,12 @@ if (!project) {
     </header>
     <section class="wp-summary">
       ${(project.heading || project.type) ? `<h2 class="wp-cat">${esc(project.heading || project.type)}</h2>` : ''}
+      <!-- fixed format for every project: overview left, details right; anything not filled in shows a dash -->
       <div class="wp-grid">
-        ${paras ? `<div class="wp-copy"><h3 class="wp-label">PROJECT OVERVIEW :</h3>${paras}</div>` : ''}
+        <div class="wp-copy"><h3 class="wp-label">PROJECT OVERVIEW :</h3>${paras || '<p>—</p>'}</div>
         <div class="wp-meta">
-          ${project.segment ? `<div><h3 class="wp-label">PROJECT TYPE :</h3><p>${esc(project.segment)}</p></div>` : ''}
-          ${project.location ? `<div><h3 class="wp-label">LOCATION :</h3><p>${esc(project.location)}</p></div>` : ''}
+          <div><h3 class="wp-label">PROJECT TYPE :</h3><p>${esc(project.segment || '—')}</p></div>
+          <div><h3 class="wp-label">LOCATION :</h3><p>${esc(project.location || '—')}</p></div>
           <div class="wp-ask"><a class="wp-wa" href="${wa}" target="_blank" rel="noopener"><span>Want to know the budget?</span><b>Ask us on WhatsApp &rarr;</b></a></div>
         </div>
       </div>
