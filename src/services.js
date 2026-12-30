@@ -13,5 +13,5 @@ photo(0, 'service-1'); photo(1, 'service-2'); photo(3, 'service-4');
 for (const [layer, key] of [['.cmp__before', 'service-3-before'], ['.cmp__after', 'service-3-after']]) {
   const u = siteImages[key], el = document.querySelector('.sstack ' + layer);
   if (!u || !el) continue;
-  const img = document.createElement('img'); img.src = u; img.alt = layer === '.cmp__before' ? 'Before' : 'After'; img.loading = 'lazy'; img.decoding = 'async'; el.replaceChildren(img);
+  const img = document.createElement('img'); img.src = u; img.alt = layer === '.cmp__before' ? 'Before' : 'After'; img.loading = 'lazy'; img.decoding = 'async'; el.replaceChildren(img); el.classList.add('has-photo');
 }

@@ -490,6 +490,7 @@ html.menu-open .nav { transform: none; -webkit-backdrop-filter: none; backdrop-f
 .cmp__after { background: linear-gradient(135deg, #f1ece3, #dfe6e3); }
 .cmp__before { background: linear-gradient(135deg, #8d867c, #6e6a63); clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
 .cmp__before::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(0,0,0,.09) 46px 47px); pointer-events: none; }
+.cmp__before.has-photo::after { content: none; }   /* the lines are only for the empty placeholder, never over a real photo */
 .cmp__tag { position: absolute; bottom: 14px; z-index: 2; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; background: #111; color: #fff; pointer-events: none; }
 .cmp__tag--b { left: 14px; } .cmp__tag--a { right: 14px; background: #fff; color: #111; }
 .cmp__line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); z-index: 3; pointer-events: none; }
