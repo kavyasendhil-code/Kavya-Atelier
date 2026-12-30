@@ -5,6 +5,7 @@ trackWhatsApp(() => document.title.replace(/ — Kavya Atelier.*/, ''));
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { projects } from './projects.js';
+import { initCompare } from './compare.js';
 import './work-page.css';
 
 // Studio WhatsApp number: country code + number, digits only
@@ -61,12 +62,26 @@ if (!project) {
   const choice = items.map((g) => g.size);
   const isHalf = (i) => (choice[i] ? choice[i] === 'half' : ratios[i] < 1.25);
   const fig = (src, ar) => `<figure class="wp-fig" style="--ar: ${ar}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></figure>`;
+  // before/after slider: shown once both pictures are there (the sample projects show empty boxes in its place).
+  // baAfter = how many gallery pictures come before it: '0' puts it first, empty puts it after all of them. It never splits a side-by-side pair.
+  const ba = [project.beforeImage, project.afterImage].map((x) => String(pic(x) || ''));
+  let compare = '';
+  if ((ba[0] && ba[1]) || project.sample) {
+    const ar = ba[1] ? await dims(ba[1]) : 1.6, layer = (src, name) => (src ? `<img src="${esc(src)}" alt="${name}" loading="lazy" decoding="async" draggable="false" />` : '');
+    compare = `<div class="wp-ba"><div class="cmp" role="group" aria-label="Before and after comparison" style="--ar: ${Math.min(1.9, Math.max(1.33, ar)).toFixed(3)}; --ar-m: ${Math.min(1.9, Math.max(0.8, ar)).toFixed(3)}">
+      <div class="cmp__layer cmp__after">${layer(ba[1], 'After')}</div><div class="cmp__layer cmp__before${ba[0] ? ' has-photo' : ''}">${layer(ba[0], 'Before')}</div>
+      <b class="cmp__tag cmp__tag--b">Before</b><b class="cmp__tag cmp__tag--a">After</b><i class="cmp__line" aria-hidden="true"><em></em></i>
+      <input class="cmp__range" type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after" /></div></div>`;
+  }
+  const baAt = /^\d+$/.test(String(project.baAfter ?? '')) ? Number(project.baAfter) : Infinity;
   let gallery = '';
   for (let i = 0; i < shots.length; i++) {
+    if (compare && i >= baAt) { gallery += compare; compare = ''; }
     if (isHalf(i) && i + 1 < shots.length && isHalf(i + 1)) {
       gallery += `<div class="wp-pair">${fig(shots[i], '900 / 760')}${fig(shots[i + 1], '900 / 760')}</div>`; i++;
     } else gallery += fig(shots[i], Math.min(1.9, Math.max(1.33, ratios[i])).toFixed(3));
   }
+  gallery += compare;
 
   // photos of the team at the site: an endless strip
   const site = [].concat(project.siteImages || []).map(pic).filter(Boolean);
@@ -163,6 +178,8 @@ if (!reduced) {
   gsap.from('.wp-related__head, .wp-rel', { y: 40, opacity: 0, duration: 0.6, ease: 'power3.out', stagger: 0.07,
     scrollTrigger: { trigger: '.wp-related', start: 'top 85%' } });
 }
+
+document.querySelectorAll('.cmp').forEach(initCompare);
 
 // ---- Related work arrows ----
 const row = document.querySelector('.wp-related__row');

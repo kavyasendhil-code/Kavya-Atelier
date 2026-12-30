@@ -37,6 +37,11 @@ img { display: block; max-width: 100%; }
 .wp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .wp-pair .wp-fig { margin: 16px 0; }
 
+/* before/after slider, sits between the gallery pictures */
+.wp-ba { margin: 16px 0; }
+.wp-ba .cmp { aspect-ratio: var(--ar); border-radius: 8px; }
+@media (max-width: 767px) { .wp-ba .cmp { aspect-ratio: var(--ar-m); } }
+
 /* 4. related */
 .wp-related { padding: 96px 32px 48px; }
 .wp-related__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }

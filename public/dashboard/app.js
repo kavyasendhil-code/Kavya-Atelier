@@ -293,6 +293,31 @@ const upStart = (d, f) => { (d._up ||= {})[f] = (d._up[f] || 0) + 1; };
 const upEnd = (d, f) => { d._up[f]--; };
 const uploading = (d, f) => !!(d && d._up && (f ? d._up[f] : Object.values(d._up).some(Boolean)));
 const isLay = (f) => f === 'gallery' || f === 'galleryMobile';
+/* Before/after slider: baAfter = how many gallery pictures come before it ('' = after all of them). baAfterMobile is the same for phones ('' = same as laptop). */
+const baKey = (f) => (f === 'galleryMobile' ? 'baAfterMobile' : 'baAfter');
+const baSet = (v) => /^\d+$/.test(String(v ?? ''));
+function baSpot(f) {   // where the slider really lands: it never splits two Half pictures that sit side by side (same rule as the project page)
+  const D = S.draft.data, g = D[f] || [], v = baSet(D[baKey(f)]) ? D[baKey(f)] : D.baAfter;
+  if (!baSet(v)) return g.length;
+  let i = 0; while (i < g.length && i < +v) i += g[i].size === 'half' && g[i + 1] && g[i + 1].size === 'half' ? 2 : 1;
+  return i;
+}
+function baMark(f) {   // the marker inside the live preview; only that marker is touched, so an open file picker keeps working
+  const grid = $(`[data-media="${f}"] .lgrid`); if (!grid) return;
+  const old = grid.querySelector('.lba'); if (old) old.remove();
+  const D = S.draft.data; if (!D.beforeImage || !D.afterImage || !(D[f] || []).length) return;
+  const m = document.createElement('div'); m.className = 'lba'; m.textContent = '◧ Before / after slider goes here';
+  grid.insertBefore(m, grid.querySelector(`.lt[data-i="${baSpot(f)}"]`) || grid.querySelector('.lt--add'));
+}
+function baPlace() {
+  const D = S.draft.data, n = (D.gallery || []).length, m = (D.galleryMobile || []).length || n;
+  const opts = (count, cur, first) => { const c = baSet(cur) ? (+cur >= count && count ? 'end' : String(+cur)) : '';
+    return `<option value="" ${c === '' ? 'selected' : ''}>${first}</option><option value="0" ${c === '0' ? 'selected' : ''}>Before all the pictures</option>${Array.from({ length: Math.max(0, count - 1) }, (_, k) => `<option value="${k + 1}" ${c === String(k + 1) ? 'selected' : ''}>After picture ${k + 1}</option>`).join('')}`; };
+  const last = (count, cur) => `<option value="999" ${baSet(cur) && +cur >= count && count ? 'selected' : ''}>After all the pictures</option>`;
+  return `<div class="two" id="baplace"><label class="f">Where it goes on the page<select class="in" data-f="baAfter">${opts(n, +D.baAfter >= n ? '' : D.baAfter, 'After all the pictures')}</select></label>
+    <label class="f">Where it goes on phones<select class="in" data-f="baAfterMobile">${opts(m, D.baAfterMobile, 'Same as laptop')}${last(m, D.baAfterMobile)}</select></label></div>`;
+}
+function baSync() { const p = $('#baplace'); if (p) p.outerHTML = baPlace(); baMark('gallery'); baMark('galleryMobile'); }
 function layoutBlock(f = 'gallery') {
   const items = S.draft.data[f] || (S.draft.data[f] = []);
   const tiles = items.map((g, i) => `<div class="lt lt--${g.size}" data-i="${i}"><div class="lt__img" style="${bg(g.src)}"></div>
@@ -334,6 +359,10 @@ function projectForm(id) {
     ${fld('Project overview', 'summary', { area: 1, hint: 'A few sentences. Leave a blank line between paragraphs.' })}
     <div class="sect">Pictures<small>Add many at once. Under each picture, choose its layout (Full width or Half) and drag the ⠿ handle to set the order.</small></div>
     <label class="f">More pictures of the project</label>${mediaBlock('gallery', true)}
+    <div class="sect">Before and after<small>One picture from before the work and one from after. Visitors slide between them, like on the Renovation card. It shows on the page once both pictures are added. Photos taken from the same spot look best.</small></div>
+    <div class="two"><div><label class="f">Before picture</label>${mediaBlock('beforeImage', false)}</div><div><label class="f">After picture</label>${mediaBlock('afterImage', false)}</div></div>
+    ${baPlace()}
+    <p class="hint">Two Half pictures that sit side by side stay together, so the slider goes after the pair.</p>
     <div class="sect">On phones<small>Optional. Phone screens are tall and narrow, so you can use different pictures, a different order and different layouts there. Anything you leave empty falls back to the laptop version.</small></div>
     <label class="f">Cover picture for phones <small>Used instead of the cover above on phones.</small></label>${mediaBlock('cardImageMobile', false)}
     <label class="f">Pictures for phones <small>Its own order and layout. <button type="button" class="btn btn--ghost" style="padding:4px 10px;font-size:12px" data-act="m-copy">Copy the laptop pictures here</button></small></label>${mediaBlock('galleryMobile', true)}
@@ -465,6 +494,7 @@ document.addEventListener('click', (e) => { const d = e.target.closest('[data-di
 
 function bindForms() {
   const pf = $('#pf'), rf = $('#rf'); const form = pf || rf; if (!form) return;
+  if (pf) { baSync(); pf.addEventListener('change', (e) => { if (e.target.closest('#baplace')) { baMark('gallery'); baMark('galleryMobile'); } }); }
   form.addEventListener('input', (e) => { const f = e.target.dataset.f; if (!f || e.target.type === 'file' || e.target.dataset.act) return; /* controls with an action (like the position box) are not text fields */ S.draft._dirty = true; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; (e.target.dataset.root ? S.draft : S.draft.data)[f] = v; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const d = S.draft, D = d.data, err = $('#perr'); err.textContent = '';
@@ -589,8 +619,9 @@ function refreshMedia(f) {
   const old = $(`[data-media="${f}"]`); if (!old) return;
   const multi = !!old.querySelector('input[data-multi="1"]') || Array.isArray(S.draft.data[f]);
   const kind = old.querySelector('input[data-kind="video"]') || f === 'videos' ? 'video' : 'image';
-  if (isLay(f)) { old.outerHTML = layoutBlock(f); return; }
+  if (isLay(f)) { old.outerHTML = layoutBlock(f); baSync(); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = mediaBlock(f, multi, kind); old.replaceWith(tmp.firstElementChild);
+  if (f === 'beforeImage' || f === 'afterImage') baSync();
 }
 
 /* drag to reorder the gallery tiles (mouse and touch) */

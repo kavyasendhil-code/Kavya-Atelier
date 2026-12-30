@@ -4,7 +4,7 @@
 import { content } from './data.js';
 
 const files = import.meta.glob('/content/projects/*.json', { eager: true, import: 'default' });
-const fromFiles = Object.entries(files).map(([path, p]) => ({ ...p, slug: path.split('/').pop().replace(/\.json$/, '') }));
+const fromFiles = Object.entries(files).map(([path, p]) => ({ ...p, slug: path.split('/').pop().replace(/\.json$/, ''), sample: true }));
 
 const fromDb = content && content.projects.length ? content.projects.map((r) => ({ ...(r.data || {}), title: r.title, slug: r.slug, published: r.published, order: r.sort_order })) : null;
 
@@ -14,6 +14,7 @@ export const projects = (fromDb || fromFiles)
     if (matchMedia('(max-width: 767px)').matches) {
       if (p.cardImageMobile) p = { ...p, cardImage: p.cardImageMobile, coverImage: p.cardImageMobile };
       if (Array.isArray(p.galleryMobile) && p.galleryMobile.length) p = { ...p, gallery: p.galleryMobile };
+      if (p.baAfterMobile) p = { ...p, baAfter: p.baAfterMobile };   // place of the before/after on phones; empty means same as laptop
     }
     if (!p.cardImage) {   // no cover chosen: use the first gallery picture instead of an empty box
       const g = Array.isArray(p.gallery) ? p.gallery[0] : null, first = typeof g === 'string' ? g : g && (g.src || g.image);

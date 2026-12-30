@@ -12,6 +12,7 @@ import { initFeel } from './feel.js';
 import { projects } from './projects.js';
 import { siteImages } from './data.js';
 import './services.js';
+import { initCompare } from './compare.js';
 import logoSvgRaw from '../public/logo.svg?raw';
 import './style.css';
 
@@ -81,9 +82,9 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 
-// ---- Pinned horizontal scroll (desktop and phone), 1:1 linear ----
+// ---- Pinned horizontal scroll (laptops), 1:1 linear. Phones and tablets stack the cards instead (style.css) ----
 ScrollTrigger.matchMedia({
-  'all': () => {
+  '(min-width: 1024px)': () => {
     const dist = () => track.scrollWidth - window.innerWidth;
     gsap.to(track, {
       x: () => -dist(),
@@ -323,10 +324,22 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
     const vw = innerWidth, vh = sec.clientHeight || innerHeight;
     U = mobile() ? Math.min(vh * 0.056, vw * 0.08) : Math.min(vh * 0.054, vw * 0.04);   // phones are width-limited: make the pictures big enough to read
     Hp = SIZE * U; Wp = Hp * 0.75; cx = vw / 2; horizonY = vh * 0.4;
+    let floorY = horizonY + CAM_H * U, capGap = 22, capShown = true;
+    if (mobile()) {
+      // phones: the card sits between the PROCESS title and the text under it, and never covers either.
+      // Too little height: the card gets shorter first; on very short screens the text below goes (the card says the same)
+      capGap = 32;
+      const top = headEl.offsetTop + headEl.offsetHeight + 24, capH = Math.max(...caps.map((e) => e.offsetHeight));
+      let room = vh - top - capGap - capH - 28;
+      if (room < 320) { capShown = false; room = vh - top - 36; }
+      Hp = Math.min(Hp, room);
+      floorY = Math.min(Math.max(floorY, top + Hp), top + room);
+      horizonY = floorY - CAM_H * U;
+    }
+    capBox.style.visibility = capShown ? '' : 'hidden';
     els.forEach((e) => { e.style.width = Wp + 'px'; e.style.height = Hp + 'px'; });
-    const floorY = horizonY + CAM_H * U;
     floorEl.style.top = floorY + 'px';
-    capBox.style.top = floorY + 22 + 'px';
+    capBox.style.top = floorY + capGap + 'px';
   };
 
   let current = 0, target = 0, activeIdx = -1;
@@ -335,7 +348,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
     const sway = !reduced;
     // at rest only the first picture is there, dead centre under the title; scrolling lets the rest zig-zag in and the title go
     const k = smooth(0, 0.35, current);
-    headEl.style.opacity = String((1 - k).toFixed(3));
+    headEl.style.opacity = String((1 - (mobile() ? smooth(0, 0.18, current) : k)).toFixed(3));   // phones: gone before the growing card reaches it
     const sv = -Math.cos(current * Math.PI);
     const tilt = sway ? osc * Math.sign(sv) * Math.pow(Math.abs(sv), 0.85) : 0;
     for (let i = 0; i < N; i++) {
@@ -359,7 +372,7 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
       el.style.zIndex = String(Math.round(1000 - d * 10));
     }
     // the line of text under the cards only shows when a slide is sitting in place; while scrolling it fades away
-    capBox.style.opacity = reduced ? '1' : String((1 - smooth(0.06, 0.28, Math.abs(current - Math.round(current)))).toFixed(3));
+    capBox.style.opacity = reduced ? '1' : String((1 - smooth(mobile() ? 0.03 : 0.06, mobile() ? 0.13 : 0.28, Math.abs(current - Math.round(current)))).toFixed(3));
     const idx = ((Math.round(current) % N) + N) % N;
     if (idx !== activeIdx) {
       activeIdx = idx;
@@ -408,37 +421,8 @@ document.querySelectorAll('.nav a[href^="#"], .menu a[href^="#"], .ftr a[href^="
   });
 }
 
-// ---- Renovation before/after: the dividing line follows the pointer (or a finger/drag, or the keyboard) ----
-{
-  const cmp = document.querySelector('.cmp');
-  if (cmp) {
-    const range = cmp.querySelector('.cmp__range');
-    const state = { p: 50 };
-    const set = (p) => { state.p = Math.min(100, Math.max(0, p)); cmp.style.setProperty('--pos', state.p + '%'); range.value = String(Math.round(state.p)); };
-    const fromEvent = (e) => { const r = cmp.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
-    let dragging = false, tween = null;
-    const stop = () => { if (tween) { tween.kill(); tween = null; } };
-    cmp.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || dragging) { stop(); fromEvent(e); } });
-    cmp.addEventListener('pointerdown', (e) => { dragging = true; stop(); cmp.setPointerCapture(e.pointerId); fromEvent(e); });
-    cmp.addEventListener('pointerup', () => { dragging = false; });
-    cmp.addEventListener('pointercancel', () => { dragging = false; });
-    range.addEventListener('input', () => set(parseFloat(range.value)));
-    addEventListener('keydown', (e) => {
-      if (!cmp.matches(':hover') ) return;
-      if (e.key === 'ArrowLeft') set(state.p - 5); else if (e.key === 'ArrowRight') set(state.p + 5);
-    });
-    // a small sweep the first time it scrolls into view, so people see it is interactive
-    if (!reduced) {
-      ScrollTrigger.create({ trigger: cmp, start: 'top 75%', once: true, onEnter: () => {
-        tween = gsap.timeline({ onComplete: stop })
-          .to(state, { p: 82, duration: 0.9, ease: 'power2.inOut', onUpdate: () => set(state.p) })
-          .to(state, { p: 18, duration: 1.3, ease: 'power2.inOut', onUpdate: () => set(state.p) })
-          .to(state, { p: 50, duration: 0.8, ease: 'power2.inOut', onUpdate: () => set(state.p) });
-      } });
-    }
-    set(50);
-  }
-}
+// ---- Renovation before/after ----
+document.querySelectorAll('.cmp').forEach(initCompare);
 
 // ---- Services: rows reveal as they enter ----
 if (!reduced) {

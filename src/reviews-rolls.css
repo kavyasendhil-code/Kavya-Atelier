@@ -18,7 +18,6 @@
 .rl-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 10px; border-radius: 12px; }
 .rl-roll { display: block; width: min(100%, 230px); transition: transform .6s cubic-bezier(.22, .84, .3, 1); }
 .rl-roll img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
-.rl-item:hover .rl-roll, .rl-item:focus-visible .rl-roll { transform: translateY(-12px) rotate(-1.5deg); }
 .dark .rl-roll img { mix-blend-mode: normal; border-radius: 18px; }
 .rl-label { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rl-label b { font: 400 clamp(22px, 2.3vw, 34px)/1.1 var(--serif); letter-spacing: -.01em; font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 72; }
@@ -111,7 +110,6 @@
 .rl-item:nth-child(1) .rl-roll { --tilt: -7deg; }
 .rl-item:nth-child(2) .rl-roll { --tilt: 1.5deg; width: min(100%, 360px); }
 .rl-item:nth-child(3) .rl-roll { --tilt: 6deg; }
-.rl-item:hover .rl-roll, .rl-item:focus-visible .rl-roll { transform: translateY(-10px) rotate(calc(var(--tilt, 0deg) * .4)); transition: transform .6s cubic-bezier(.22, .84, .3, 1); }
 .rl-label { transition: none; }
 
 /* smaller, calmer sheet with a small client photo */
@@ -147,9 +145,7 @@
   transform: translateX(calc(var(--o) * var(--step))) translateY(calc(var(--o) * var(--o) * min(16px, 1.1vw))) rotate(calc(var(--o) * 8deg)) scale(calc(1 - max(var(--o), calc(var(--o) * -1)) * .07)) !important;
   transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.22, .84, .3, 1) !important; }
 .rl-item[style*="--o:0"] { --rw: min(320px, 22vw); }
-.rl-item:hover, .rl-item:focus-visible { z-index: 30; transform: translateX(calc(var(--o) * var(--step))) translateY(-14px) rotate(calc(var(--o) * 6deg)) scale(1.04) !important; }
 .rl-item .rl-roll, .rl-item:nth-child(n) .rl-roll { --tilt: 0deg; width: 100%; }
-.rl-item:hover .rl-roll, .rl-item:focus-visible .rl-roll { transform: translateY(var(--rise, 0)) rotate(var(--rise-r, 0deg)); }
 .rl-label { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); width: max-content; max-width: 260px; margin-top: 10px; opacity: 0 !important; pointer-events: none; transition: opacity .3s !important; }
 .rl-item:hover .rl-label, .rl-item:focus-visible .rl-label { opacity: 1 !important; }
 .rl-row:not(:has(.rl-item:hover)) .rl-item[style*="--o:0"] .rl-label { opacity: 1 !important; }
@@ -341,3 +337,14 @@
 .rl-arrow { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(17, 17, 17, .35); background: transparent; color: #111; font-size: 18px; line-height: 1; cursor: pointer; transition: background .3s, color .3s; }
 .rl-arrow:hover { background: #111; color: #fff; }
 .rl-arrow:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+
+/* v15: the cursor picks the roll it is really over. Each picture is mostly empty space around the paper, so the big boxes overlapped and the
+   wrong roll reacted; and the whole box used to jump on hover, so it slid out from under the cursor and flickered.
+   Now only a strip as wide as the paper reacts, that strip never moves, and just the paper inside lifts. */
+.rl-item { pointer-events: none; }
+.rl-item::before { content: ""; position: absolute; inset: 5% 35% 7%; border-radius: 10px; pointer-events: auto; }
+.rl-item:focus-visible { outline: none; }
+.rl-item:focus-visible::before { outline: 2px solid var(--ink); outline-offset: 4px; }
+.rl-roll { transition: translate .5s cubic-bezier(.22, .84, .3, 1), scale .5s cubic-bezier(.22, .84, .3, 1); }
+@media (hover: hover) { .rl-item:hover .rl-roll { translate: 0 -14px; scale: 1.05; } }
+.rl-item:focus-visible .rl-roll, .rl-item:active .rl-roll { translate: 0 -14px; scale: 1.05; }
