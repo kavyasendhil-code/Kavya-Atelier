@@ -109,7 +109,9 @@ export function initReviews({ lenis } = {}) {
     if (!v) return;
     current = item;
     const start = volumes.indexOf(v);
-    const order = volumes.map((_, k) => volumes[(start + k) % volumes.length]);
+    flip = matchMedia('(pointer: coarse)').matches;   // phones: the next review comes in from the left, so a swipe to the right brings the next one
+    held = sliding = false;
+    const order = volumes.map((_, p) => volumes[(start + (flip ? volumes.length - p : p)) % volumes.length]);
     const card = (r) => `<article class="rl-card"><figure><img src="${esc(r.photo)}" alt="" loading="lazy" decoding="async" /></figure>
       <p class="rl-kicker">${esc(r.project)}</p>
       <blockquote>${esc(r.quote)}</blockquote>
@@ -117,16 +119,15 @@ export function initReviews({ lenis } = {}) {
     const html = order.map(card).join('');
     $('#rlTrack').innerHTML = html + html;   // doubled so the loop is seamless
     // one review fills the whole sheet, holds, then the next slides in; the doubled track makes the loop endless
-    const n = volumes.length, hold = 100 / n, move = hold * 0.2;
+    const n = volumes.length, hold = 100 / n, move = hold * 0.2, at = (k) => (-(flip ? n - k : k) * 50 / n).toFixed(4);
     let kf = '';
-    for (let k = 0; k < n; k++) kf += `${(k * hold).toFixed(3)}%,${(k * hold + hold - move).toFixed(3)}%{transform:translateX(${(-k * 50 / n).toFixed(4)}%)}`;
-    kf += `100%{transform:translateX(-50%)}`;
+    for (let k = 0; k < n; k++) kf += `${(k * hold).toFixed(3)}%,${(k * hold + hold - move).toFixed(3)}%{transform:translateX(${at(k)}%)}`;
+    kf += `100%{transform:translateX(${at(n)}%)}`;
     let st = document.getElementById('rlKf');
     if (!st) { st = document.createElement('style'); st.id = 'rlKf'; document.head.appendChild(st); }
     st.textContent = `@keyframes rlStep{${kf}}`;
     $('#rlTrack').style.setProperty('--dur', n * 4.2 + 's');
-    const tr = $('#rlTrack'); tr.style.animation = 'none'; void tr.offsetWidth; tr.style.animation = '';   // restart from the clicked review
-    $('#rlMarq').classList.remove('rl-hold');   // a cursor left over from the click does not pause it; moving the mouse over a review does
+    const tr = $('#rlTrack'); tr.style.translate = ''; tr.style.animation = 'none'; void tr.offsetWidth; tr.style.animation = '';   // restart from the clicked review
     $('#rlSheetNo').textContent = `${volumes.length} reviews`;
     $('#rlSheetIn').style.setProperty('--drawing', `url(${v.sheet_img})`);
     clearTimeout(hideTimer);
@@ -140,25 +141,64 @@ export function initReviews({ lenis } = {}) {
     setTimeout(() => closeBtn.focus({ preventScroll: true }), T() ? 500 : 0);
   }
 
-  { const mq = $('#rlMarq');   // reading a review: the mouse on it holds it still, away from it the reviews keep scrolling
-    mq.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') mq.classList.add('rl-hold'); });
-    mq.addEventListener('pointerleave', () => mq.classList.remove('rl-hold')); }
-
-  // previous / next: slide the track one review over, then hand the auto-scroll back at the matching moment of its loop
-  let sliding = false;
-  function step(dir) {
-    const tr = $('#rlTrack'), a = tr.getAnimations()[0], n = volumes.length;
-    if (!a || sliding || n < 2) return;
-    const dur = a.effect.getComputedTiming().duration, stepT = dur / n;
-    const w = tr.offsetWidth, px = (k) => -(k * 50 / n / 100) * w;
-    const cur = new DOMMatrix(getComputedStyle(tr).transform).m41;
-    let idx = Math.round((a.currentTime % dur) / stepT) % n;
-    if (dir < 0 && idx === 0) { idx = n; a.currentTime = n * stepT - 1; }   // same picture as the start, so there is a review to the left
-    const to = idx + dir;
+  // The reviews move on by themselves. A mouse on a review, or a finger on it, holds it still; a swipe or an arrow moves one review over.
+  let flip = false, held = false, sliding = false;
+  const anim = () => $('#rlTrack').getAnimations()[0], marq = $('#rlMarq');
+  const hold = () => { held = true; if (!sliding) anim()?.pause(); };
+  const release = () => { if (!held) return; held = false; if (!sliding) anim()?.play(); };
+  // where the track is now: x in px, the width of one review, and the review (counted from the left) that is showing
+  const where = () => { const tr = $('#rlTrack'), w = tr.offsetWidth / (volumes.length * 2), x = new DOMMatrix(getComputedStyle(tr).transform).m41; return { x, w, p: Math.round(-x / w) }; };
+  // slide from x to review p, then hand the auto-scroll back at the matching moment of its loop, with the full reading time
+  function slideTo(x, p, w) {
+    const tr = $('#rlTrack'), a = anim(), n = volumes.length;
+    if (!a) return;
+    if (p < 0) { p += n; x -= n * w; }   // the reviews are there twice: same picture, with room to the left
     sliding = true; a.pause();
-    const slide = tr.animate([{ transform: `translateX(${cur}px)` }, { transform: `translateX(${px(to)}px)` }], { duration: reduced.matches ? 1 : 520, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-    slide.onfinish = () => { a.currentTime = (((to % n) + n) % n) * stepT; slide.cancel(); a.play(); sliding = false; };
+    const slide = tr.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${-p * w}px)` }], { duration: reduced.matches ? 1 : 520, easing: 'cubic-bezier(.22,.8,.3,1)', fill: 'forwards' });
+    tr.style.translate = '';
+    slide.onfinish = () => {
+      a.currentTime = ((flip ? n - p : p) + n) % n * (a.effect.getComputedTiming().duration / n);
+      slide.cancel(); sliding = false; if (!held) a.play();
+    };
   }
+  function step(dir) {
+    if (sliding || volumes.length < 2 || !anim()) return;
+    const { x, w, p } = where();
+    slideTo(x, p + (flip ? -dir : dir), w);
+  }
+
+  marq.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !held) hold(); });
+  marq.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') release(); });
+  let drag = null;
+  marq.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return;
+    hold();
+    if (sliding || volumes.length < 2) return;
+    const t = e.touches[0], o = where(), shift = o.p === 0 ? -volumes.length * o.w : 0;
+    drag = { ...o, shift, sx: t.clientX, sy: t.clientY, dx: 0, on: false, v: 0, lx: t.clientX, lt: e.timeStamp };
+  }, { passive: true });
+  marq.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const t = e.touches[0], dx = t.clientX - drag.sx;
+    if (!drag.on) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(t.clientY - drag.sy)) return; drag.on = true; }
+    if (e.timeStamp > drag.lt) { drag.v = (t.clientX - drag.lx) / (e.timeStamp - drag.lt); drag.lx = t.clientX; drag.lt = e.timeStamp; }
+    drag.dx = Math.max(-drag.w, Math.min(drag.w, dx));
+    $('#rlTrack').style.translate = drag.shift + drag.dx + 'px';   // the review follows the finger
+  }, { passive: true });
+  const lift = (e) => {
+    if (e.touches.length) return;
+    const d = drag; drag = null;
+    if (d) {
+      const far = Math.abs(d.dx) > d.w * 0.18 || (Math.abs(d.v) > 0.35 && Math.sign(d.v) === Math.sign(d.dx) && e.timeStamp - d.lt < 80);
+      const p = d.p + (d.shift ? volumes.length : 0) - (d.on && far && e.type === 'touchend' ? Math.sign(d.dx) : 0);
+      const x = d.x + d.shift + d.dx;
+      held = false;
+      if (d.on || Math.abs(x + p * d.w) > 1) { slideTo(x, p, d.w); return; }
+      held = true;
+    }
+    release();
+  };
+  marq.addEventListener('touchend', lift); marq.addEventListener('touchcancel', lift);
   $('#rlPrev').addEventListener('click', () => step(-1));
   $('#rlNext').addEventListener('click', () => step(1));
 
