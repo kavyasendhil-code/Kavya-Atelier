@@ -28,7 +28,11 @@ Deno.serve(async (req) => {
   const text = wa ? (e.project ? 'Someone tapped WhatsApp on ' + clip(e.project, 60) + '. Check your WhatsApp.' : 'Someone tapped WhatsApp. Check your WhatsApp.')
     : [clip(e.name, 50), clip(e.type || e.supply, 40), clip(e.location, 40)].filter(Boolean).join(' · ') || 'Open the dashboard to read it';
   const payload = JSON.stringify({ title, body: text, url: '/dashboard/#/enquiries/' + e.id, tag: 'enquiry-' + e.id });
-  const { data: subs } = await db.from('push_subscriptions').select('id, subscription');
+  // only devices of someone who is an owner right now
+  const { data: owners, error: e1 } = await db.from('owners').select('user_id');
+  if (e1) return new Response('owners not readable', { status: 500 });
+  const { data: subs, error: e2 } = await db.from('push_subscriptions').select('id, subscription').in('user_id', (owners || []).map((o) => o.user_id));
+  if (e2) return new Response('devices not readable', { status: 500 });
   await Promise.all((subs || []).map(async (s) => {
     try { await webpush.sendNotification(s.subscription, payload); }
     catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await db.from('push_subscriptions').delete().eq('id', s.id); }

@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { projects } from './projects.js';
 import { initCompare } from './compare.js';
+import { cardColour } from './card-colour.js';
 import './work-page.css';
 
 // Studio WhatsApp number: country code + number, digits only
@@ -138,7 +139,12 @@ if (!project) {
     ${review}
     ${video}
     ${related}
-    <div class="wp-rule"></div>`;
+    <div class="wp-rule"></div>
+    ${project.cardImage ? `<section class="wp-close" aria-hidden="true"><p class="wp-close__hint">Keep scrolling to go back to projects<i></i></p>
+      <div class="wp-close__card"><div class="wp-close__img"><img src="${esc(project.cardImage)}" alt="" decoding="async" /></div>
+        <div class="wp-close__foot"><div class="wp-close__meta"><span class="wp-close__pill">${esc(project.year || '')}</span><span>${esc(project.category || '')}</span><span>${esc(project.type || '')}</span></div>
+          <p class="wp-close__name">${esc(project.title)}</p>
+          <span class="wp-close__arrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></div></div></section>` : ''}`;
 }
 
 gsap.registerPlugin(ScrollTrigger);
@@ -150,9 +156,17 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 
+// arrived from a project picture on the home page: that picture is already on screen (public/handoff.js), so swap to the real one without a flicker
+const handoff = window.kaHandoff;
+if (handoff) {
+  const img = document.querySelector('.wp-hero__media img');
+  if (img) await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+  handoff.done(!img || img.src !== handoff.src);
+}
+
 if (!reduced) {
   // cover: image settles in, the title rises out of its line
-  gsap.from('.wp-hero__media img', { scale: 1.18, duration: 2.2, ease: 'power3.out' });
+  if (!handoff) gsap.from('.wp-hero__media img', { scale: 1.18, duration: 2.2, ease: 'power3.out' });
   gsap.from('.wp-title__line > span', { yPercent: 110, duration: 1.3, ease: 'power4.out', delay: 0.25 });
   gsap.from('.wp-back', { opacity: 0, y: -10, duration: 0.9, ease: 'power3.out', delay: 0.6 });
   // cover parallax as you scroll away
@@ -180,6 +194,29 @@ if (!reduced) {
 }
 
 document.querySelectorAll('.cmp').forEach(initCompare);
+
+// ---- Phones: keep scrolling past the end and you are back in the project list, on this same project (see public/handoff.js) ----
+const close = document.querySelector('.wp-close');
+if (close && reduced) close.remove();
+else if (close) {
+  const look = { bg: '#ffffff', fg: '#111111' };
+  cardColour(project.cardImage).then((c) => { Object.assign(look, c || {}); close.style.setProperty('--bg', look.bg); close.style.setProperty('--fg', look.fg); });
+  let moved = false, gone = false;   // only a real scroll by the visitor closes the page, never the browser restoring an old position
+  ['touchmove', 'wheel'].forEach((n) => addEventListener(n, () => { moved = true; check(); }, { passive: true }));
+  addEventListener('pageshow', (e) => { if (e.persisted) { moved = gone = false; lenis.start(); scrollTo(0, 0); } });
+  const check = () => {
+    if (gone || !moved || !close.offsetHeight || close.getBoundingClientRect().bottom > innerHeight + 3) return;
+    gone = true; lenis.stop();
+    let fromHome = false;
+    try {
+      sessionStorage.setItem('ka-handoff', JSON.stringify({ kind: 'back', slug: project.slug, src: close.querySelector('img').src, ...look, title: project.title, year: project.year, category: project.category, type: project.type, t: Date.now() }));
+      fromHome = sessionStorage.getItem('ka-opened') === project.slug && /^\/(index\.html)?$/.test(new URL(document.referrer).pathname) && new URL(document.referrer).origin === location.origin;
+      sessionStorage.removeItem('ka-opened');
+    } catch { /* storage blocked or no referrer */ }
+    if (fromHome) history.back(); else location.replace('/#work');
+  };
+  addEventListener('scroll', check, { passive: true });
+}
 
 // ---- Related work arrows ----
 const row = document.querySelector('.wp-related__row');

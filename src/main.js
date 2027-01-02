@@ -11,6 +11,8 @@ import { initFooter } from './footer.js';
 import { initFeel } from './feel.js';
 import { projects } from './projects.js';
 import { siteImages } from './data.js';
+import { cardColour } from './card-colour.js';
+import { initProjectOpen } from './project-open.js';
 import './services.js';
 import { initCompare } from './compare.js';
 import logoSvgRaw from '../public/logo.svg?raw';
@@ -44,21 +46,7 @@ projects.forEach((p, i) => {
     </a>`;
   track.insertBefore(card, end);
 
-  // the card takes its colour from the picture itself: average colour as the background, black or white text on top
-  const probe = new Image();
-  probe.onload = () => {
-    try {
-      const c = document.createElement('canvas'); c.width = c.height = 16;
-      const g = c.getContext('2d'); g.drawImage(probe, 0, 0, 16, 16);
-      const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gr = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255;   // see-through parts count as light grey, not black
-        r += d[i] * a + 238 * (1 - a); gr += d[i + 1] * a + 238 * (1 - a); b += d[i + 2] * a + 238 * (1 - a); }
-      const n = d.length / 4; r = Math.round(r / n); gr = Math.round(gr / n); b = Math.round(b / n);
-      card.style.setProperty('--bg', `rgb(${r}, ${gr}, ${b})`);
-      card.style.setProperty('--fg', (0.299 * r + 0.587 * gr + 0.114 * b) > 150 ? '#111111' : '#ffffff');
-    } catch (e) { /* keep the white default */ }
-  };
-  if (p.cardImage) probe.src = p.cardImage;
+  if (p.cardImage) cardColour(p.cardImage).then((c) => { if (c) { card.style.setProperty('--bg', c.bg); card.style.setProperty('--fg', c.fg); } });
 });
 
 // ---- Smooth scroll ----
@@ -82,11 +70,11 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 
-// ---- Pinned horizontal scroll (laptops), 1:1 linear. Phones and tablets stack the cards instead (style.css) ----
+// ---- Pinned horizontal scroll (laptops), 1:1 linear. Phones and tablets get a parallax list instead ----
 ScrollTrigger.matchMedia({
   '(min-width: 1024px)': () => {
     const dist = () => track.scrollWidth - window.innerWidth;
-    gsap.to(track, {
+    const slide = gsap.to(track, {
       x: () => -dist(),
       ease: 'none',
       scrollTrigger: {
@@ -98,8 +86,38 @@ ScrollTrigger.matchMedia({
         invalidateOnRefresh: true,
       },
     });
+    // each next picture starts smaller and lower, with the card's colour around it, and grows to full size as its card slides in
+    if (reduced) return;
+    gsap.utils.toArray('.card').slice(1).forEach((card) => {
+      const img = card.querySelector('.card__img img'); if (!img) return;
+      gsap.fromTo(img, { yPercent: 30, scale: 0.9 }, { yPercent: 0, scale: 1, ease: 'power4.out',
+        scrollTrigger: { trigger: card, containerAnimation: slide, start: 'left right', end: 'left left', scrub: true } });
+    });
+  },
+  '(max-width: 1023px)': () => {
+    // Parallax list: every project is pinned in the same place. Scrolling wipes the next picture up over the last one, each picture
+    // drifting at its own speed inside the frame, while the words below stay put and change. One step = a short rest, then the change.
+    const pages = [...track.querySelectorAll('.card, .work__end')], last = pages.length - 1;
+    const words = (p) => p.querySelectorAll('.card__meta, .card__name, .arrow'), pic = (p) => p.querySelector('.card__img img');
+    track.style.setProperty('--pages', pages.length);
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: true } });
+    pages.slice(1).forEach((p, i) => {
+      const at = i + 0.2, was = pages[i], end = p.matches('.work__end');
+      tl.fromTo(p, { visibility: 'hidden' }, { visibility: 'visible', duration: 0.001 }, at);
+      if (end) tl.fromTo(p, { yPercent: 100 }, { yPercent: 0, duration: 0.8 }, at);   // the closing panel slides up whole, heading first
+      else tl.fromTo(p.querySelector('.card__img'), { clipPath: 'inset(100% 0% -20% 0%)' }, { clipPath: 'inset(0% 0% -20% 0%)', duration: 0.8 }, at);
+      if (pic(was)) tl.to(pic(was), { yPercent: -25, duration: 0.8 }, at);
+      if (pic(p)) tl.fromTo(pic(p), { yPercent: 25 }, { yPercent: 0, duration: 0.8 }, at);
+      if (!end) tl.to(words(was), { opacity: 0, duration: 0.2 }, at + 0.2)
+        .fromTo(p.querySelector('.card__foot'), { opacity: 0 }, { opacity: 1, duration: 0.2 }, at + 0.3)
+        .fromTo(words(p), { opacity: 0 }, { opacity: 1, duration: 0.2 }, at + 0.5);
+    });
+    tl.to({}, { duration: 0.5 }, last);   // the closing panel rests before the page moves on
+    return () => track.style.removeProperty('--pages');
   },
 });
+
+if (projects.length) initProjectOpen({ lenis, track, projects, reduced, steps: () => (track.offsetHeight - track.querySelector('.card').offsetHeight) / (projects.length + 0.5) });
 
 // links with no page yet shouldn't jump to the top
 document.querySelectorAll('.card__link[href="#"], .more[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
@@ -429,12 +447,15 @@ if (!reduced) {
   gsap.utils.toArray('.services__intro, .spill').forEach((el) => {
     gsap.from(el, { y: 40, opacity: 0, duration: 0.6, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
-  // OH-style stack: as the next card slides over, the one beneath tilts back, shrinks and greys
-  const cards = gsap.utils.toArray('.sitem .scard');
-  cards.forEach((card, i) => {
-    const next = cards[i + 1]; if (!next) return;
-    gsap.fromTo(card, { scale: 1, rotationX: 0, filter: 'brightness(1)' }, { scale: 0.93, rotationX: 5, transformPerspective: 1400, filter: 'brightness(0.6)', ease: 'none',
-      scrollTrigger: { trigger: next.parentElement, start: 'top bottom', end: 'top top', scrub: true } });
+  // Laptops: as the next card slides over, the one beneath tilts back, shrinks and greys.
+  // Phones and tablets: cards hold still and the next one slides over (style.css)
+  gsap.matchMedia().add('(min-width: 1024px)', () => {
+    const cards = gsap.utils.toArray('.sitem .scard');
+    cards.forEach((card, i) => {
+      const next = cards[i + 1]; if (!next) return;
+      gsap.fromTo(card, { scale: 1, rotationX: 0, filter: 'brightness(1)' }, { scale: 0.93, rotationX: 5, transformPerspective: 1400, filter: 'brightness(0.6)', ease: 'none',
+        scrollTrigger: { trigger: next.parentElement, start: 'top bottom', end: 'top top', scrub: true } });
+    });
   });
   gsap.from('.services__title span', { yPercent: 105, duration: 0.75, stagger: 0.07, ease: 'power4.out', scrollTrigger: { trigger: '.services__top', start: 'top 105%' } });
 }
@@ -480,11 +501,22 @@ let dockHold = 0, dockNear = false;
 const dockHide = () => { if (!dockNear && lenis.scroll > 80) dock.classList.add('mdock--away'); hint.classList.add('on'); };
 const dockShow = () => { dock.classList.remove('mdock--away'); hint.classList.remove('on'); clearTimeout(dockHold); dockHold = setTimeout(() => { dockNear = false; dockHide(); }, 3200); };
 lenis.on('scroll', () => { if (!dockNear) dockHide(); });
-const nearEdge = (e) => { const y = e.touches ? e.touches[0].clientY : e.clientY; return y > innerHeight - 110; };
+const nearEdge = (e) => {
+  const { clientX: x, clientY: y } = e.touches ? e.touches[0] : e;
+  if (y <= innerHeight - 110) return false;
+  if (!dock.classList.contains('mdock--away')) return true;   // already open: stay open while the finger is on it
+  // a button sits down there too (the project arrow, "See more", a service button): going for it must not open the dock on top of it
+  return ![...document.querySelectorAll('.card .arrow, .work__line a, .scard__btn')].some((b) => {
+    const r = b.getBoundingClientRect(); return r.width && x > r.left - 28 && x < r.right + 28 && y > r.top - 28 && y < r.bottom + 28; });
+};
 ['touchstart', 'pointerdown', 'pointermove'].forEach((t) => addEventListener(t, (e) => {
   if (nearEdge(e)) { dockNear = true; dockShow(); } else dockNear = false;
 }, { passive: true }));
 addEventListener('touchend', () => { dockNear = false; }, { passive: true });
+// a tap on the very bottom edge is for the dock: it must not also open the project lying under it
+let edgeTap = false;
+addEventListener('pointerdown', (e) => { edgeTap = e.pointerType !== 'mouse' && dock.classList.contains('mdock--away') && e.clientY > innerHeight - 60 && nearEdge(e); }, { passive: true, capture: true });
+addEventListener('click', (e) => { if (edgeTap && e.target.closest('.card__link')) { e.preventDefault(); e.stopPropagation(); } edgeTap = false; }, true);
 dock.addEventListener('pointerdown', () => { dockNear = true; dockShow(); }, { passive: true });
 const dockTheme = dock.querySelector('.mdock__theme');
 dockTheme.addEventListener('click', () => toggleTheme(dockTheme));

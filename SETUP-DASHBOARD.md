@@ -4,10 +4,10 @@ The dashboard lives at `/dashboard/` on the site (for now `http://localhost:5173
 
 ## 1. Database (Supabase, free)
 1. Create an account at supabase.com and a new project (any region near India, e.g. Mumbai). Save the database password.
-2. **SQL Editor > New query**: paste all of `supabase/schema.sql` and Run.
+2. **SQL Editor > New query**: paste all of `supabase/schema.sql` and Run. Then do the same with `supabase/site-pictures-2026-12.sql`.
 3. **Authentication > Users > Add user**: Kavya's email and a password (tick "Auto confirm"). **Authentication > Providers > Email**: turn **off** "Allow new users to sign up", so only she can log in.
 4. **Make her the owner** (new, important): in SQL Editor run `insert into public.owners (user_id) select id from auth.users where email = 'HER-EMAIL';`. Only users listed in `owners` can open the dashboard data, even if someone else ever got an account.
-5. **Authentication > Sessions / Multi-factor**: turn on **TOTP multi-factor** for her account if you can. **Authentication > Policies**: set the minimum password length to 12.
+5. **Authentication > Sessions / Multi-factor**: two-step sign-in (TOTP) is not built into the dashboard yet, so turning it on here adds no protection: use a long password that is used nowhere else. **Authentication > Policies**: set the minimum password length to 12.
 6. **Authentication > URL Configuration**: add your site address plus `/dashboard/` (for example `https://kavya-atelier.netlify.app/dashboard/`) under Redirect URLs, so the forgot-password email link works.
 7. **Project Settings > API**: copy the **Project URL** and the **anon public** key into BOTH `public/dashboard/config.js` and `src/supabase-config.js`.
 

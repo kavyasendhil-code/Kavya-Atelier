@@ -67,16 +67,18 @@ async function normalizeFile(file) {
 }
 
 /* Pictures are shrunk before upload (long edge 2200 px, WebP/JPEG ~82%). Visitors download these, so a 6 MB phone photo would cost
-   bandwidth on every view; the shrunk copy looks the same on screen and is usually under 400 KB. Never makes a file bigger. */
+   bandwidth on every view; the shrunk copy looks the same on screen and is usually under 400 KB. Every picture is redrawn, also small ones:
+   that removes hidden details a phone stores inside a photo, such as the place where it was taken. */
 async function shrink(file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 150 * 1024) return file;
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) return file;
+  const q = file.size < 150 * 1024 ? 0.92 : 0.82;
   try {
     const bmp = await createImageBitmap(file), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
-    let blob = await new Promise((res) => c.toBlob(res, 'image/webp', 0.82));
-    if (!blob || blob.type !== 'image/webp') blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));   // Safari can't write WebP
-    if (!blob || blob.size >= file.size) return file;
+    let blob = await new Promise((res) => c.toBlob(res, 'image/webp', q));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', q));   // Safari can't write WebP
+    if (!blob) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.jpg'), { type: blob.type });
   } catch { return file; }
 }
@@ -107,19 +109,37 @@ function refreshSite() {
   });
   return siteChain;
 }
+/* A project or review deleted for good takes its uploaded files with it, except files that anything else still uses.
+   If that cannot be checked, nothing is removed. */
+const mediaIn = (x) => { const base = C.supabaseUrl + '/storage/v1/object/public/media/'; return [...new Set((JSON.stringify(x || '').match(/https:\/\/[^"\\\s]+/g) || []).filter((u) => u.startsWith(base)).map((u) => decodeURIComponent(u.slice(base.length).split(/[?#]/)[0])))]; };
+async function removeFiles(row) {
+  const files = mediaIn(row); if (!files.length) return;
+  const rest = await Promise.all([sb.from('projects').select('data'), sb.from('reviews').select('photo'), sb.from('site_images').select('url')]);
+  if (rest.some((r) => r.error || !r.data)) return;
+  const used = new Set(mediaIn([rest.map((r) => r.data), Object.values(S.drafts)])), unused = files.filter((f) => !used.has(f));
+  if (unused.length) { const { error } = await sb.storage.from('media').remove(unused); if (error) throw error; }
+}
 let sb = null, listeners = [];
 const api = {
   async list(t) {
     if (DEMO) return clone(demoDb[t]).sort(t === 'enquiries' ? (a, b) => b.created_at.localeCompare(a.created_at) : (a, b) => a.sort_order - b.sort_order);
-    const q = sb.from(t).select('*'); const { data, error } = await (t === 'enquiries' ? q.order('created_at', { ascending: false }) : q.order('sort_order'));
-    if (error) throw error; return data;
+    if (t !== 'enquiries') { const { data, error } = await sb.from(t).select('*').order('sort_order'); if (error) throw error; return data; }
+    const all = new Map();   // the database hands out at most 1000 rows at a time: keep asking until there are no more
+    for (let from = 0; ; ) {
+      const { data, error, count } = await sb.from(t).select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('id').range(from, from + 999);
+      if (error) throw error; data.forEach((x) => all.set(x.id, x)); from += data.length; if (!data.length || from >= (count || 0)) return [...all.values()];
+    }
   },
   async save(t, row) {
     if (DEMO) { const l = demoDb[t]; if (row.id) { Object.assign(l.find((x) => x.id === row.id), row); } else { row = { ...row, id: 'n' + Math.random().toString(36).slice(2, 8), created_at: new Date().toISOString() }; l.push(row); } return row; }
     const { data, error } = row.id ? await sb.from(t).update(row).eq('id', row.id).select().single() : await sb.from(t).insert(row).select().single();
     if (error) throw error; if (t === 'projects' || t === 'reviews') await refreshSite(); return data;
   },
-  async del(t, id) { if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; } const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; if (t === 'projects' || t === 'reviews') await refreshSite(); },
+  async del(t, id, row) {
+    if (DEMO) { demoDb[t] = demoDb[t].filter((x) => x.id !== id); return; }
+    const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error;
+    if (t === 'projects' || t === 'reviews') { if (await refreshSite()) await removeFiles(row).catch((x) => console.error(x)); }
+  },
   async upload(file) {
     if (DEMO) return URL.createObjectURL(file);
     file = await normalizeFile(file);
@@ -133,7 +153,7 @@ const api = {
 };
 
 /* ================= state ================= */
-const S = { drafts: {}, pics: {}, audit: [], enquiries: [], projects: [], reviews: [], filter: 'new', route: [], user: null, draft: null, pushOn: false };
+const S = { drafts: {}, pics: {}, audit: [], devices: [], endpoint: '', enquiries: [], projects: [], reviews: [], filter: 'new', route: [], user: null, draft: null, pushOn: false };
 const STATUS = { new: 'New', contacted: 'Contacted', followup: 'Follow up', closed: 'Completed' };
 const unread = () => S.enquiries.filter((e) => e.status === 'new').length;
 /* Follow-up plan: after Kavya contacts someone, a reminder every 3 days for a month (30 days from the first contact). */
@@ -158,13 +178,14 @@ const when = (iso) => {
   if (m < 2880) return 'yesterday'; return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 };
 const full = (iso) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const plainText = (s) => { try { return decodeURIComponent(s); } catch { return s; } };   // a broken address in a junk enquiry must not stop it from opening
 const pageLabel = (p) => {
   if (!p) return '';
   const path = String(p).split('?')[0].replace(/\.html$/, '').replace(/\/+$/, '') || '/';
   const names = { '/': 'Home page', '/enquiry': 'Enquiry page on the website', '/work': 'Our Work page', '/project': 'Project page', '/privacy': 'Privacy page' };
   const base = names[path] || path;
   const proj = /[?&]p=([^&]+)/.exec(String(p));
-  return path === '/project' && proj ? 'Project page: ' + decodeURIComponent(proj[1]).replace(/-/g, ' ') : base;
+  return path === '/project' && proj ? 'Project page: ' + plainText(proj[1]).replace(/-/g, ' ') : base;
 };
 const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '') || 'project';   // a name with no English letters still needs a page address
 const freeSlug = (title) => { const base = slugify(title), used = new Set(S.projects.map((p) => p.slug)); let s = base, n = 2; while (used.has(s)) s = base + '-' + n++; return s; };
@@ -197,6 +218,13 @@ function loginView(msg = '') {
     err.style.color = 'inherit'; err.textContent = 'If that email has an account, we have sent a link to reset the password. It expires soon.';   // same answer either way
   };
 }
+/* Every way out of the dashboard goes through here. Without internet the normal sign-out fails, so then this browser's login is cleared directly. */
+async function leave(msg = '') {
+  const out = async (o) => { try { return (await sb.auth.signOut(o) || {}).error; } catch (x) { return x; } };
+  if (await out()) { await out({ scope: 'local' }); try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ } }
+  clearData(); loginView(msg);
+}
+function clearData() { S.user = null; Object.assign(S, { enquiries: [], projects: [], reviews: [], audit: [], devices: [] }); if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); try { sb.removeAllChannels(); } catch { /* nothing open */ } }
 function recoveryView() {
   $('#app').innerHTML = `<main class="login"><div class="login__box"><div class="login__logo"><img src="/ka-mark.png" alt="Kavya Atelier"><span>Choose a new password</span></div>
     <form id="rf2"><label class="f">New password <small>At least 12 characters. A few random words is best.</small><input class="in" type="password" name="p1" autocomplete="new-password" minlength="12" required></label>
@@ -208,7 +236,8 @@ function recoveryView() {
     if (f.p1.value !== f.p2.value) { err.textContent = 'The two passwords are different.'; return; }
     const { error } = await sb.auth.updateUser({ password: f.p1.value });
     if (error) { err.textContent = 'Could not save: ' + error.message; return; }
-    history.replaceState(null, '', '/dashboard/'); await sb.auth.signOut(); loginView('Password changed. Please sign in.');
+    const { error: e2 } = await sb.from('push_subscriptions').delete().neq('endpoint', '');   // a device someone else added must stop getting enquiries too
+    history.replaceState(null, '', '/dashboard/'); await leave('Password changed. Please sign in.' + (e2 ? ' Then open Settings and remove any device you do not know.' : ' Notifications are now off on every device: turn them on again in Settings.'));
   };
 }
 
@@ -359,7 +388,7 @@ function projectForm(id) {
     ${fld('Project overview', 'summary', { area: 1, hint: 'A few sentences. Leave a blank line between paragraphs.' })}
     <div class="sect">Pictures<small>Add many at once. Under each picture, choose its layout (Full width or Half) and drag the ⠿ handle to set the order.</small></div>
     <label class="f">More pictures of the project</label>${mediaBlock('gallery', true)}
-    <div class="sect">Before and after<small>One picture from before the work and one from after. Visitors slide between them, like on the Renovation card. It shows on the page once both pictures are added. Photos taken from the same spot look best.</small></div>
+    <div class="sect">Before and after<small>Optional. Leave both empty and the project page simply has no slider. One picture from before the work and one from after. Visitors slide between them, like on the Renovation card. It shows on the page once both pictures are added. Photos taken from the same spot look best.</small></div>
     <div class="two"><div><label class="f">Before picture</label>${mediaBlock('beforeImage', false)}</div><div><label class="f">After picture</label>${mediaBlock('afterImage', false)}</div></div>
     ${baPlace()}
     <p class="hint">Two Half pictures that sit side by side stay together, so the slider goes after the pair.</p>
@@ -371,7 +400,7 @@ function projectForm(id) {
     <label class="f">Client's photo</label>${mediaBlock('reviewPhoto', false)}
     ${fld("Client's review", 'reviewQuote', { area: 1 })}
     <div class="two">${fld("Client's name", 'reviewName')}${fld("Client's role", 'reviewRole', { hint: 'e.g. Founder of Fashion Wonder' })}</div>
-    <div class="sect">Process video<small>Optional. Shown after the review.</small></div>${mediaBlock('videos', true, 'video')}
+    <div class="sect">Process video<small>Optional. Shown after the review. Phone videos can carry the place where they were filmed: turn off location when sharing or exporting the video.</small></div>${mediaBlock('videos', true, 'video')}
     <div class="sect">Options</div>
     <label class="tog"><input type="checkbox" data-f="published" data-root="1" ${d.published ? 'checked' : ''}> Show on website</label>
     <p class="err" id="perr"></p>
@@ -434,6 +463,7 @@ function servicesView() {
     <div class="cards">${SERVICE_SLOTS.map(picCard).join('')}</div>`, 'services');
 }
 
+const deviceName = (ua) => { ua = String(ua || ''); const os = /iphone/i.test(ua) ? 'iPhone' : /ipad/i.test(ua) ? 'iPad' : /android/i.test(ua) ? 'Android phone' : /windows/i.test(ua) ? 'Windows laptop' : /mac os/i.test(ua) ? 'Mac' : 'Device'; const b = /edg\//i.test(ua) ? 'Edge' : /firefox/i.test(ua) ? 'Firefox' : /chrome|crios/i.test(ua) ? 'Chrome' : /safari/i.test(ua) ? 'Safari' : ''; return os + (b ? ', ' + b : ''); };
 function settingsView() {
   const ios = /iphone|ipad/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const supported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
@@ -442,9 +472,10 @@ function settingsView() {
     <div class="setrow"><div><b>Notifications on this device</b><p>${S.pushOn ? 'On. You will get a pop-up when someone sends an enquiry, or taps WhatsApp (that one is only a “you might have” alert), even when the dashboard is closed.' : 'Get a pop-up on this phone or laptop whenever someone sends an enquiry or taps WhatsApp. Turn it on once on each device you use.'}</p>
       ${ios && !standalone ? '<p><b>On iPhone:</b> first tap Share, then Add to Home Screen, and open the dashboard from that icon. Then come back here.</p>' : ''}${!supported ? '<p class="err">This browser can’t show notifications.</p>' : ''}${perm === 'denied' && supported ? '<p class="err">Notifications are blocked. Allow them in the browser’s site settings, then try again.</p>' : ''}</div>
       ${supported ? (S.pushOn ? '<button class="btn btn--ghost" data-act="push-off">Turn off</button><button class="btn btn--sage" data-act="push-test">Send a test</button>' : '<button class="btn" data-act="push-on">Turn on</button>') : ''}</div>
+    ${S.devices.length ? `<div class="setrow" style="display:block"><b>Devices that get notifications</b><p>Remove a device you no longer use, or do not know. It stops getting enquiries at once.</p><ul class="act">${S.devices.map((d) => `<li style="align-items:center"><b>${esc(deviceName(d.label))}</b> <small>${d.endpoint === S.endpoint ? 'this device' : 'added ' + when(d.created_at)}</small><button class="btn btn--ghost" style="margin-left:auto" data-act="push-remove" data-id="${esc(d.id)}">Remove</button></li>`).join('')}</ul></div>` : ''}
     <div class="setrow"><div><b>Website content</b><p>Projects and reviews reach the website automatically a moment after you save. If a save ever says the website was not updated, tap this to send it again.</p></div>${DEMO ? '' : '<button class="btn btn--sage" data-act="publish-site">Update website now</button>'}</div>
     <div class="setrow"><div><b>Install as an app</b><p>On a phone: browser menu → Add to Home Screen. On a laptop (Chrome or Edge): the install icon in the address bar. It then opens like an app.</p></div></div>
-    <div class="setrow" style="display:block"><b>Recent activity</b><p>Every change made here is recorded and cannot be edited or deleted.</p><ul class="act">${S.audit.map((a) => `<li><span>${esc(a.action === 'INSERT' ? 'Added' : a.action === 'DELETE' ? 'Deleted' : 'Changed')} ${esc(a.table_name.replace(/s$/, ''))}</span> <b>${esc((a.detail && a.detail.title) || '')}</b> <small>${when(a.at)}</small></li>`).join('') || '<li><small>Nothing yet.</small></li>'}</ul></div>
+    <div class="setrow" style="display:block"><b>Recent activity</b><p>Every change made here is recorded and cannot be edited or deleted.</p><ul class="act">${S.audit.map((a) => `<li><span>${esc(a.action === 'INSERT' ? 'Added' : a.action === 'DELETE' ? 'Deleted' : 'Changed')} ${esc({ push_subscriptions: 'notification device', site_images: 'site picture' }[a.table_name] || a.table_name.replace(/s$/, ''))}</span> <b>${esc(a.table_name === 'push_subscriptions' ? deviceName(a.detail && a.detail.title) : (a.detail && a.detail.title) || '')}</b> <small>${when(a.at)}</small></li>`).join('') || '<li><small>Nothing yet.</small></li>'}</ul></div>
     ${DEMO ? '<div class="setrow"><div><b>Demo mode</b><p>The dashboard is not connected to a database yet, so you are seeing sample data. Nothing you do here is saved. See SETUP-DASHBOARD.md to connect it.</p></div></div>' : `<div class="setrow"><div><b>Signed in</b><p>${esc(S.user || '')}</p></div><button class="btn btn--ghost" data-act="signout">Sign out</button></div>`}
   </section>`, 'settings');
 }
@@ -481,7 +512,7 @@ function softRender() {
   document.querySelectorAll('.badge[data-n]').forEach((x) => { x.dataset.n = n; x.textContent = n || ''; });
 }
 addEventListener('beforeunload', (e) => { if (siteBusy || Object.values(S.drafts).some((d) => uploading(d))) e.preventDefault(); });
-function route() { S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = S.drafts[S.route.slice(0, 2).join('/')] || null; window.scrollTo(0, 0); render(); freshen(); }
+function route() { if (!DEMO && !S.user) return; S.route = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); S.draft = S.drafts[S.route.slice(0, 2).join('/')] || null; window.scrollTo(0, 0); render(); freshen(); }
 /* Projects and reviews can be changed from another laptop or phone, so ask for the newest list each time one is opened. */
 const gone = new Set();
 async function freshen() {
@@ -552,9 +583,9 @@ document.addEventListener('click', async (ev) => {
     }
     else if (act === 'stop-plan') { await optimistic('enquiries', id, (e) => { e.follow_up_at = null; }, (e) => api.save('enquiries', { id, ...planFields(e) })); }
     else if (act === 'del-enq') { if (confirm('Delete this enquiry for good? This cannot be undone.')) { const keep = S.enquiries; S.enquiries = keep.filter((x) => x.id !== id); location.hash = '#/enquiries'; try { await api.del('enquiries', id); } catch (err) { S.enquiries = keep; render(); throw err; } } }
-    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page will disappear from the website.')) { const keep = S.projects, pid = S.draft._id; gone.add(pid); S.projects = keep.filter((x) => x.id !== pid); dropDraft('projects/' + pid); location.hash = '#/projects'; try { await api.del('projects', pid); } catch (err) { gone.delete(pid); S.projects = keep; render(); throw err; } } }
+    else if (act === 'del-proj') { if (confirm('Delete this project for good? Its page and its uploaded pictures will be removed. This cannot be undone.')) { const keep = S.projects, pid = S.draft._id, row = keep.find((x) => x.id === pid); gone.add(pid); S.projects = keep.filter((x) => x.id !== pid); dropDraft('projects/' + pid); location.hash = '#/projects'; try { await api.del('projects', pid, row); } catch (err) { gone.delete(pid); S.projects = keep; render(); throw err; } } }
     else if (act === 'drop-draft') { dropDraft(el.dataset.k); render(); }
-    else if (act === 'del-rev') { if (confirm('Delete this review for good?')) { const keep = S.reviews, rid = S.draft._id; gone.add(rid); S.reviews = keep.filter((x) => x.id !== rid); dropDraft('reviews/' + rid); location.hash = '#/reviews'; try { await api.del('reviews', rid); } catch (err) { gone.delete(rid); S.reviews = keep; render(); throw err; } } }
+    else if (act === 'del-rev') { if (confirm('Delete this review for good? Its uploaded photo is removed too. This cannot be undone.')) { const keep = S.reviews, rid = S.draft._id, row = keep.find((x) => x.id === rid); gone.add(rid); S.reviews = keep.filter((x) => x.id !== rid); dropDraft('reviews/' + rid); location.hash = '#/reviews'; try { await api.del('reviews', rid, row); } catch (err) { gone.delete(rid); S.reviews = keep; render(); throw err; } } }
     else if (act === 'm-del') { const f = el.dataset.f, D = S.draft.data, tgt = S.draft.data; if (Array.isArray(D[f])) D[f].splice(+el.dataset.i, 1); else { D[f] = ''; if (S.draft.photo !== undefined) S.draft.photo = ''; } refreshMedia(f); }
     else if (act === 'm-mv') { const f = el.dataset.f, a = S.draft.data[f], i = +el.dataset.i, j = i + +el.dataset.d; [a[i], a[j]] = [a[j], a[i]]; refreshMedia(f); }
     else if (act === 'img-edit') {
@@ -575,7 +606,16 @@ document.addEventListener('click', async (ev) => {
     else if (act === 'push-on') await enablePush();
     else if (act === 'push-off') await disablePush();
     else if (act === 'push-test') { const r = await navigator.serviceWorker.ready; r.showNotification('Test notification', { body: 'This is how new enquiries will look.', icon: '/dashboard/icon-192.png', data: { url: '/dashboard/#/enquiries' } }); }
-    else if (act === 'signout') await sb.auth.signOut();
+    else if (act === 'push-remove') {
+      const d = S.devices.find((x) => x.id === id); if (!d) return;
+      if (d.endpoint === S.endpoint) { await disablePush(); return; }
+      const { error } = await sb.from('push_subscriptions').delete().eq('id', id); if (error) throw error; await loadDevices(); render(); toast('Device removed', 'It no longer gets notifications.');
+    }
+    else if (act === 'signout') {
+      el.disabled = true;   // signing out yourself also stops the pop-ups on this device (the automatic sign-out does not)
+      if (S.pushOn) await Promise.race([dropPush().catch((x) => console.error(x)), new Promise((r) => setTimeout(r, 4000))]);
+      S.drafts = {}; S.draft = null; await leave();
+    }
   } catch (x) { console.error(x); toast('Something went wrong', x.message || String(x), '', true); }
 });
 document.addEventListener('change', async (ev) => {
@@ -653,14 +693,20 @@ async function enablePush() {
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(C.vapidPublicKey) });
   const { error } = await sb.from('push_subscriptions').upsert({ endpoint: sub.endpoint, subscription: sub.toJSON(), label: navigator.userAgent.slice(0, 120) }, { onConflict: 'endpoint' });
-  if (error) throw error; S.pushOn = true; toast('Notifications are on', 'You will be alerted on this device.'); render();
+  if (error) throw error; S.pushOn = true; S.endpoint = sub.endpoint; toast('Notifications are on', 'You will be alerted on this device.'); await loadDevices(); render();
 }
-async function disablePush() {
+async function dropPush() {
   const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-  if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
-  S.pushOn = false; render();
+  if (sub) { await sub.unsubscribe(); const { error } = await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); if (error) throw error; }
+  S.pushOn = false; S.endpoint = '';
 }
-async function checkPush() { try { const r = await navigator.serviceWorker.ready, s = await r.pushManager.getSubscription(); S.pushOn = !!s && Notification.permission === 'granted'; } catch { S.pushOn = false; } }
+async function disablePush() { await dropPush(); await loadDevices(); render(); }
+/* The devices saved in the database. If this one was removed from another device (or by a password change), show it as off here. */
+async function loadDevices() {
+  if (DEMO) return;
+  try { const { data, error } = await sb.from('push_subscriptions').select('id,endpoint,label,created_at').order('created_at'); if (error) throw error; S.devices = data || []; if (S.pushOn && !S.devices.some((d) => d.endpoint === S.endpoint)) S.pushOn = false; } catch (x) { console.error(x); }
+}
+async function checkPush() { try { const r = await navigator.serviceWorker.ready, s = await r.pushManager.getSubscription(); S.pushOn = !!s && Notification.permission === 'granted'; S.endpoint = s ? s.endpoint : ''; } catch { S.pushOn = false; } }
 
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .5); } catch {} }
 function gotEnquiry(e) {
@@ -675,6 +721,7 @@ async function load() {
   [S.enquiries, S.projects, S.reviews] = await Promise.all([api.list('enquiries'), api.list('projects'), api.list('reviews')]);
   try { S.pics = Object.fromEntries(((DEMO ? demoDb.site_images : (await sb.from('site_images').select('slot,url')).data) || []).map((x) => [x.slot, x.url])); } catch { S.pics = {}; }
   try { S.audit = DEMO ? demoDb.audit_log : (await sb.from('audit_log').select('*').order('at', { ascending: false }).limit(25)).data || []; } catch { S.audit = []; }
+  await loadDevices();
 }
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dashboard/sw.js', { scope: '/dashboard/' }).catch(() => {});
@@ -684,20 +731,25 @@ async function start() {
   const m = await import('/dashboard/vendor/supabase.js');
   sb = m.createClient(C.supabaseUrl, C.supabaseAnonKey);
   let live = false, recovering = /type=recovery/.test(location.hash);
+  // sign out after 60 minutes without use, and 12 hours after the password was typed, also when the dashboard was closed in between
+  const IDLE = 60 * 60 * 1000, MAX = 12 * 60 * 60 * 1000; let born = Date.now(), last = Date.now();
+  const signedInAt = (s) => { try { const t = Math.max(...JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).amr.map((a) => a.timestamp)) * 1000; return t > 0 ? Math.min(t, Date.now()) : born; } catch { return born; } };   // written in the login itself by Supabase
+  const expired = () => Date.now() - last > IDLE || Date.now() - born > MAX;
+  const timeOut = async () => { live = false; await leave('You were signed out to keep the dashboard safe. Please sign in again.'); };
   const enter = async (session) => {
     if (recovering) return;
     if (!session) { live = false; loginView(); return; }
-    S.user = session.user.email; if (live) return; live = true;
+    born = signedInAt(session);
+    if (Date.now() - born > MAX) { live = false; await leave('Please sign in again. For safety you are signed out 12 hours after signing in.'); return; }
+    S.user = session.user.email; if (live) return; live = true; last = Date.now();
     try { await load(); } catch (x) { console.error(x); $('#app').innerHTML = '<main class="login"><div class="login__box"><b>Could not load the dashboard.</b><p class="err">' + esc(x.message || x) + '</p><p>Check that schema.sql was run in Supabase.</p></div></main>'; return; }
     route();
     sb.channel('enq').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'enquiries' }, (p) => gotEnquiry(p.new)).subscribe();
-    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.enquiries = await api.list('enquiries'); softRender(); } catch {} } });
   };
-  // sign out after 60 minutes without use, and after 12 hours in any case
-  const IDLE = 60 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, born = Date.now(); let last = Date.now();
+  document.addEventListener('visibilitychange', async () => { if (document.hidden || !live) return; if (expired()) { await timeOut(); return; } try { const l = await api.list('enquiries'); if (live) { S.enquiries = l; softRender(); } } catch {} });
   ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((t) => addEventListener(t, () => { last = Date.now(); }, { passive: true, capture: true }));
-  setInterval(async () => { if (!live) return; if (Date.now() - last > IDLE || Date.now() - born > MAX) { await sb.auth.signOut(); loginView('You were signed out to keep the dashboard safe. Please sign in again.'); } }, 30000);
-  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; live = false; recoveryView(); return; } if (ev === 'SIGNED_OUT') { recovering = false; live = false; S.enquiries = []; S.projects = []; S.reviews = []; S.audit = []; loginView(); return; } enter(s); });
+  setInterval(() => { if (live && expired()) timeOut(); }, 30000);
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; live = false; recoveryView(); return; } if (ev === 'SIGNED_OUT') { recovering = false; live = false; clearData(); loginView(); return; } enter(s); });
   enter((await sb.auth.getSession()).data.session);
 }
 start();

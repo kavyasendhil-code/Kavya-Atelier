@@ -115,3 +115,24 @@ html.dark .wp-video__ph { background: #1b1b1b; color: #8c8c8c; border-color: #33
 /* a project with no cover picture still gets a calm dark opening */
 .wp-hero__media:empty { background: #1d2422; }
 .wp-title { font-family: "Fraunces", Georgia, serif; text-transform: none; letter-spacing: -.02em; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; }
+
+/* Phones: the end of the project page turns into this project's card from the home page list, so going back is invisible.
+   Sizes match .card in style.css: change them together. */
+.wp-close { display: none; --bg: #ffffff; --fg: #111111; }
+@media (max-width: 1023px) {
+  .wp-rule { margin-bottom: 0; }
+  .wp-close { display: block; }
+  .wp-close__hint { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 72px 16px 28px; font-size: 14px; color: #6b6b6b; text-align: center; }
+  .wp-close__hint i { width: 1px; height: 56px; background: currentColor; }
+  .wp-close__card { height: 100svh; line-height: normal; color: var(--fg); }
+  .wp-close__img { height: 68%; overflow: hidden; }
+  .wp-close__img img { width: 100%; height: 100%; object-fit: cover; }
+  .wp-close__foot { position: relative; height: 32%; padding: 16px 20px; background: var(--bg); }
+  .wp-close__meta { position: relative; display: flex; justify-content: space-between; align-items: center; font-size: 13px; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+  .wp-close__pill { border: 1px solid var(--fg); padding: 2px 14px; line-height: 24px; }
+  .wp-close__name { margin-top: 12px; max-height: 2.6em; overflow: hidden; padding-right: 72px; font: 400 clamp(38px, 12vw, 96px)/1.2 "Fraunces", Georgia, serif; letter-spacing: -.02em; font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; text-wrap: balance; }
+  @media (min-width: 801px) { .wp-close__name { line-height: 1.3; height: 1.3em; } }
+  .wp-close__arrow { position: absolute; right: 20px; bottom: 20px; width: 66px; height: 66px; border-radius: 50%; border: 1px solid var(--fg); display: grid; place-items: center; }
+  .wp-close__arrow::before { content: ""; position: absolute; width: 40px; height: 40px; border-radius: 50%; background: var(--fg); }
+  .wp-close__arrow svg { position: relative; color: var(--bg); }
+}

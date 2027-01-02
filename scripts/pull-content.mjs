@@ -19,7 +19,7 @@ try {
   for (const f of readdirSync(dir)) if (f.endsWith('.json')) rmSync(join(dir, f));
   for (const p of d.projects) {
     if (!/^[a-z0-9-]{1,80}$/.test(p.slug)) continue;
-    writeFileSync(join(dir, p.slug + '.json'), JSON.stringify({ ...(p.data || {}), title: p.title, published: p.published, order: p.sort_order }, null, 2));
+    writeFileSync(join(dir, p.slug + '.json'), JSON.stringify({ ...(p.data || {}), title: p.title, published: p.published, order: p.sort_order, real: true }, null, 2));
   }
   if (Array.isArray(d.reviews) && d.reviews.length) writeFileSync(join(root, 'content/reviews.json'), JSON.stringify(d.reviews, null, 2));
   console.log(`[pull-content] saved ${d.projects.length} project(s) and ${(d.reviews || []).length} review(s) into the build`);

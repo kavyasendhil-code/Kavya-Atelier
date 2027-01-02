@@ -12,3 +12,7 @@ create policy "owner site images" on public.site_images for all to authenticated
 -- belt and braces: visitors have no rights on this table at all (RLS already blocks them)
 revoke all on public.site_images from anon;
 grant select, insert, update, delete on public.site_images to authenticated;
+
+-- every change is written to the activity log (run schema.sql first)
+drop trigger if exists audit_site_images on public.site_images;
+create trigger audit_site_images after insert or update or delete on public.site_images for each row execute function public.audit();

@@ -6,6 +6,8 @@ import { content } from './data.js';
 const files = import.meta.glob('/content/projects/*.json', { eager: true, import: 'default' });
 const fromFiles = Object.entries(files).map(([path, p]) => ({ ...p, slug: path.split('/').pop().replace(/\.json$/, ''), sample: true }));
 
+// Nothing published right now: show the sample projects that shipped with the site, but never an old copy of a real project she has hidden or deleted.
+if (content && !content.projects.length) for (let i = fromFiles.length; i--;) if (fromFiles[i].real) fromFiles.splice(i, 1);
 const fromDb = content && content.projects.length ? content.projects.map((r) => ({ ...(r.data || {}), title: r.title, slug: r.slug, published: r.published, order: r.sort_order })) : null;
 
 export const projects = (fromDb || fromFiles)

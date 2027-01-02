@@ -61,12 +61,14 @@ form.addEventListener('submit', async (e) => {
     let netlifyOk = false;
     if (import.meta.env.DEV) { console.info('[dev] Netlify Forms only works on the live site:', fields); netlifyOk = !leadsOn; }
     else { try { netlifyOk = (await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() })).ok; } catch { netlifyOk = false; } }
-    if (!(await lead) && !netlifyOk) throw new Error('not saved');
+    const inDashboard = await lead;
+    if (!inDashboard && !netlifyOk) throw new Error('not saved');
     form.querySelectorAll('fieldset, .eq-send, .eq-mode').forEach((x) => { x.hidden = true; });
     note.classList.remove('err'); note.classList.add('ok');
     note.innerHTML = vendor
       ? '<b>Thank you!</b> We have your details and will get in touch when a project fits.'
       : '<b>Thank you!</b> We have your enquiry and will reply within one working day.';
+    if (!inDashboard) note.insertAdjacentHTML('beforeend', ' If you do not hear from us by then, please <a href="https://wa.me/916385159722" target="_blank" rel="noopener noreferrer">message us on WhatsApp</a>.');   // only the backup copy was saved
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     note.classList.add('err'); note.textContent = 'Could not send just now. Please try again, or message us on WhatsApp.';

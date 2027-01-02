@@ -167,3 +167,16 @@
 .ab-conflict .ab-big { margin-top: clamp(24px, 4vh, 44px); }
 
 img.ab-plan { width: 88%; margin-inline: auto; aspect-ratio: 320 / 250; object-fit: contain; background: #c3c9bc; border-radius: calc(8px * var(--u)); }
+
+/* Behind the studio. Tablets: photo starts level with the name. Phones: one column, photo, social links, name, text. */
+@media (max-width: 1023px) { .ab-people__grid { align-items: start; } }
+@media (max-width: 700px) {
+  .ab-people__grid { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 26px; }
+  .ab-portrait figcaption { display: none; }              /* the name and role follow right below */
+  .ab-people__text { gap: 18px; }
+  .ab-people__text p { max-width: none; }
+  .ab-people__text .ab-h2 { margin-bottom: 0; }
+  .ab-people__text .ab-role { margin: -8px 0 4px; }
+  .ab-social { margin: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+  .ab-social a { padding: 9px 0; }
+}

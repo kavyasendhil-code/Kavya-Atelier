@@ -38,6 +38,8 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://kavyaatelier.com/#studio", "name": "Kavya Atelier", "description": "Architecture and interior design studio in Chennai.", "url": "https://kavyaatelier.com/", "logo": "https://kavyaatelier.com/apple-touch-icon.png", "image": "https://kavyaatelier.com/share.jpg", "telephone": "+916385159722", "email": "kavya@kavyaatelier.com", "address": {"@type": "PostalAddress", "addressLocality": "Chennai", "addressRegion": "Tamil Nadu", "addressCountry": "IN"}, "openingHours": "Mo-Sa 10:00-18:00", "sameAs": ["https://www.instagram.com/kavya_atelier/"]}</script>
+  <!-- phones: invisible page change. In the head on purpose: the browser keeps showing the old page until this has run -->
+  <script src="/handoff.js"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -138,10 +140,16 @@
 
     <!-- Desktop: pinned horizontal track. Mobile: stacked list (same markup, CSS switches). -->
     <section class="work" id="work">
+      <!-- phones and tablets only: separates Projects from Services, which scroll the same way -->
+      <div class="work__head"><h2 class="services__title"><span>Projects</span></h2><span class="services__tag">(Our work)</span></div>
       <div class="work__track">
         <div class="work__gutter" aria-hidden="true"></div>
 
-        <!-- cards injected by src/main.js -->
+        <!-- cards injected by src/main.js, before the closing panel -->
+        <div class="work__end">
+          <h2 class="services__title"><span><span class="work__more">More </span>Projects</span></h2>
+          <p class="work__line">Every space here began with a conversation. Step inside and see how each one came together. <a href="/work.html">See more<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18 18 6M8 6h10v10" /></svg></a></p>
+        </div>
       </div>
     </section>
 
